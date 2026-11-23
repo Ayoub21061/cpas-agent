@@ -1,0 +1,17 @@
+{
+  "nb_questions": 8,
+  "exactitude_decision": 0.875,
+  "fausses_reponses": "1/2",
+  "refus_a_tort": "0/6",
+  "hit_at_k": 0.833,
+  "precision_citations": 0.75,
+  "couverture_faits": 0.75,
+  "nb_appels_llm": 7,
+  "latence_moyenne_s": 0.752,
+  "tokens_entree_moyens": 1379.143,
+  "tokens_sortie_moyens": 101.571,
+  "split": "test",
+  "k": 4,
+  "modele": "ministral-3b-latest",
+  "date": "2026-11-20T13:29"
+}
