@@ -26,6 +26,8 @@ from pydantic import BaseModel, Field
 from generate import generate
 from langue import LANGUES, detecter_langue
 
+from memoire import obtenir_session, oublier_session
+
 ROOT = Path(__file__).resolve().parent.parent
 
 app = FastAPI(title="Assistant CPAS")
@@ -100,32 +102,48 @@ class Demande(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     public: str = "général"
     commune: str | None = None
-    langue: str | None = None   # langue de la réponse précédente, si conversation
+    session_id: str | None = Field(default=None, max_length=64)
 
 
-@app.post("/api/ask")
 @app.post("/api/ask")
 def ask(demande: Demande):
     question = demande.question.strip()
 
-    # Langue de la conversation : sert seulement si la détection hésite.
-    precedente = demande.langue if demande.langue in LANGUES else "fr"
-    langue = detecter_langue(question, defaut=precedente)
+    # Mémoire : session existante, ou nouvelle (identifiant inconnu ou expiré).
+    session = obtenir_session(demande.session_id)
+    session.profil = {"public": demande.public, "commune": demande.commune or None}
+
+    # Langue : celle de la conversation sert seulement si la détection hésite.
+    langue = detecter_langue(question, defaut=session.langue or "fr")
+    session.langue = langue
 
     urgence = detecter_urgence(question)
     if urgence:
+        # Pas d'appel au modèle ; on ne garde pas ce message dans l'historique
+        # (contenu sensible, et inutile pour reformuler la question suivante).
         return {"urgence": urgence, "reponse": None, "trouve": False,
-                "sources": [], "extraits": [], "usage": None, "langue": langue}
+                "sources": [], "extraits": [], "usage": None,
+                "langue": langue, "session_id": session.id}
 
-    commune = demande.commune or None
     try:
-        r = generate(question, public=demande.public, commune=commune, langue=langue)
+        r = generate(question, public=demande.public, commune=demande.commune or None,
+                     langue=langue, historique=session.historique)
     except Exception as e:  # clé API absente, index manquant, réseau...
         return JSONResponse(status_code=503, content={
             "erreur": "L'agent ne répond pas pour le moment.",
             "detail": f"{type(e).__name__} : {e}",
+            "session_id": session.id,
         })
-    return {"urgence": None, **r}
+
+    session.ajouter_echange(question, r["reponse"])
+    return {"urgence": None, **r, "session_id": session.id}
+
+
+@app.post("/api/oublier")
+def oublier(demande: dict):
+    """Bouton « Nouvelle conversation » : la session est effacée tout de suite."""
+    oublier_session(str(demande.get("session_id", ""))[:64])
+    return {"ok": True}
 
 
 @app.get("/api/info")

@@ -264,6 +264,7 @@
       <div class="saisie">
         <textarea id="question" rows="1" placeholder="Écrivez votre question ici" maxlength="500"></textarea>
         <button class="bouton" type="submit" id="envoyer">Envoyer</button>
+        <button class="bouton secondaire" type="button" id="nouvelle">Nouvelle conversation</button>
       </div>
     </form>
     <div id="suggestions">
@@ -538,7 +539,19 @@ function blocUrgence(type, langue) {
   </div>`;
 }
 
-let langueConversation = null;  // langue de la dernière réponse, renvoyée au serveur
+let sessionId = null;  // identifiant de la mémoire côté serveur
+
+$("nouvelle").addEventListener("click", async () => {
+  if (sessionId) {
+    await fetch("/api/oublier", { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ session_id: sessionId }) });
+  }
+  sessionId = null;
+  fil.innerHTML = "";
+  $("accueil").hidden = false;
+  $("suggestions").hidden = false;
+  champ.focus();
+});
 
 async function poser() {
   const question = champ.value.trim();
@@ -558,11 +571,11 @@ async function poser() {
     const rep = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, ...profil, langue: langueConversation }),
+      body: JSON.stringify({ question, ...profil, session_id: sessionId }),
     });
     const r = await rep.json();
     attente.remove();
-    if (rep.ok && r.langue) langueConversation = r.langue;
+    if (r.session_id) sessionId = r.session_id;
 
     if (!rep.ok) {
       ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong> Vérifiez que la clé API Mistral est dans le fichier .env et que l'index a été construit.</p><code>${echapper(r.detail || rep.status)}</code></div>`);

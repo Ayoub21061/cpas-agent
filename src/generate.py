@@ -18,6 +18,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 from langue import detecter_langue, nom_langue, pas_de_reponse
 
+from memoire import formater_historique
 from search import search
 
 load_dotenv()
@@ -173,6 +174,38 @@ def traduire_pour_recherche(question, langue, llm):
     traduction = lignes[0].replace("**", "").strip(' "«»') if lignes else ""
     return traduction or question
 
+# 4c. Questions de suivi : reformuler avec l'historique (fenêtre glissante)
+PROMPT_REFORMULATION = Path("prompts/reformulation_v3.yaml")
+
+def reformuler(question, historique, llm):
+    """
+    "Et pour le loyer ?" ne veut rien dire seul : la recherche ne trouverait
+    rien. On réécrit la question pour qu'elle se comprenne sans l'historique,
+    directement en français (remplace la traduction quand il y a un historique).
+    Sans historique : on ne fait rien ici, la traduction habituelle s'applique.
+    """
+    template, version = load_prompt(PROMPT_REFORMULATION)
+    debut = time.perf_counter()
+    message = (template | llm).invoke({"question": question,
+                                       "historique": formater_historique(historique)})
+    latence = time.perf_counter() - debut
+    usage = message.usage_metadata or {}
+    log_call({
+        "date": datetime.now(timezone.utc).isoformat(),
+        "etape": "reformulation",
+        "modele": getattr(llm, "model", None) or getattr(llm, "model_name", None),
+        "prompt_version": version,
+        "question": question,
+        "nb_echanges": len(historique),
+        "tokens_entree": usage.get("input_tokens"),
+        "tokens_sortie": usage.get("output_tokens"),
+        "latence_s": round(latence, 3),
+    })
+    # Même garde-fou que la traduction : première ligne, sans mise en forme.
+    lignes = [l.strip() for l in message.content.splitlines() if l.strip()]
+    reformulee = lignes[0].replace("**", "").strip(' "«»') if lignes else ""
+    return reformulee or question
+
 
 # 5. Fonction principale
 # Seuil calibré sur un premier test (test_rag.py, 6 questions) :
@@ -184,7 +217,7 @@ MAX_DISTANCE = 0.45
 
 # def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None):
 def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None,
-             langue=None):
+             langue=None, historique=None):
     """
     Répond à une question à partir des documents indexés.
 
@@ -193,6 +226,8 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         n'a rien trouvé et on n'appelle pas le LLM (économie d'un appel).
         None = pas de filtre. Par défaut MAX_DISTANCE (voir plus haut).
     llm : permet d'injecter un autre modèle (tests, ablation). Par défaut get_llm().
+    historique : derniers échanges [{"question", "reponse"}] (memoire.py).
+        S'il est présent, la question est reformulée avant la recherche.
 
     Renvoie un dict :
         {"reponse": str, "trouve": bool,
@@ -204,10 +239,25 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     # 5.0 Langue de la réponse, détectée par le code (sauf si on la donne)
     langue = langue or detecter_langue(question)
 
-    # 5.1 Recherche, avec la question traduite en français si besoin (option B)
+    # 5.1 Question pour la recherche (en français) :
+    #   - avec historique : reformulée pour être comprise seule (+ traduite)
+    #   - sans historique : seulement traduite si besoin (option B)
     llm = llm or get_llm()
-    question_recherche = traduire_pour_recherche(question, langue, get_llm_traduction(llm))
+    llm_pretraitement = get_llm_traduction(llm)
+    if historique:
+        question_recherche = reformuler(question, historique, llm_pretraitement)
+    else:
+        question_recherche = traduire_pour_recherche(question, langue, llm_pretraitement)
     resultats = search(question_recherche, k=k, public=public, commune=commune)
+
+    # Question donnée au modèle pour rédiger. Avec historique, on garde la
+    # question d'origine (elle fixe la langue de la réponse) et on ajoute la
+    # version complète (elle donne le sens). Mesuré : avec la seule version
+    # française, Ministral répondait en français à une question en néerlandais.
+    if historique:
+        question_reponse = f"{question}\n(Question complète : {question_recherche})"
+    else:
+        question_reponse = question
 
     # Extraits trouvés par search() (titre, page, distance), pour l'évaluation (hit@k)
     extraits = [{"titre": d.metadata["titre"], "page": d.metadata["page"],
@@ -235,8 +285,10 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
 
     debut = time.perf_counter()
     # sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question})
-    sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question,
-                            "langue": nom_langue(langue)})
+    # sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question,
+    #                         "langue": nom_langue(langue)})
+    sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question_reponse,
+                        "langue": nom_langue(langue)})
     latence = time.perf_counter() - debut
 
     brut, parsed = sortie["raw"], sortie["parsed"]
@@ -259,6 +311,7 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         "latence_s": round(latence, 3),
         "erreur_format": parsed is None,
         "langue": langue,
+        "avec_historique": bool(historique),
     })
 
     # 5.4 Le modèle n'a pas respecté le schéma JSON → on ne devine pas,
