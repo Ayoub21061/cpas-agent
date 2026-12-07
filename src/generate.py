@@ -16,22 +16,26 @@ import yaml
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
+from langue import detecter_langue, nom_langue, pas_de_reponse
 
+from memoire import formater_historique
 from search import search
 
 from metadata import load_sources
 
 load_dotenv()
 
-PROMPT_PATH = Path("prompts/answer.yaml")
+# PROMPT_PATH = Path("prompts/answer.yaml")
+PROMPT_PATH = Path("prompts/answer_v2.yaml")
+# PROMPT_PATH = Path("prompts/answer_v3.yaml")
 LOG_PATH = Path("logs/llm_calls.jsonl")
 
-# Message renvoyé quand la recherche ne trouve rien d'exploitable.
-# Ecrit en dur : pas besoin d'appeler le LLM pour dire « je ne sais pas ».
-PAS_DE_REPONSE = (
-    "Je n'ai pas trouvé cette information dans mes documents. "
-    "Le mieux est de poser la question directement à votre CPAS."
-)
+# # Message renvoyé quand la recherche ne trouve rien d'exploitable.
+# # Ecrit en dur : pas besoin d'appeler le LLM pour dire « je ne sais pas ».
+# PAS_DE_REPONSE = (
+#     "Je n'ai pas trouvé cette information dans mes documents. "
+#     "Le mieux est de poser la question directement à votre CPAS."
+# )
 
 URLS = {s["titre"]: (s.get("url") or "").strip() for s in load_sources()}
 
@@ -42,7 +46,8 @@ URLS = {s["titre"]: (s.get("url") or "").strip() for s in load_sources()}
 # invalide, on obtient une erreur au lieu d'un texte libre à parser à la main.
 
 class ReponseLLM(BaseModel):
-    reponse: str = Field(description="Réponse en français simple, 5 phrases maximum.")
+    # reponse: str = Field(description="Réponse en français simple, 5 phrases maximum.")
+    reponse: str = Field(description="Réponse simple dans la langue demandée, 5 phrases maximum.")
     sources: list[int] = Field(
         default_factory=list,
         description="Numéros des extraits réellement utilisés pour répondre.",
@@ -72,6 +77,18 @@ def get_llm():
     from langchain_mistralai import ChatMistralAI
     return ChatMistralAI(model=os.getenv("LLM_MODEL", "ministral-3b-latest"), temperature=0)
 
+def get_llm_traduction(llm_principal):
+    """
+    Modèle utilisé pour traduire la question (option B).
+    Par défaut, le même que pour la réponse. Si TRADUCTION_MODEL est défini
+    dans le .env, on utilise ce modèle, par exemple un modèle plus grand,
+    meilleur en turc ou en arabe, pour cet appel court uniquement.
+    """
+    modele = os.getenv("TRADUCTION_MODEL")
+    if not modele:
+        return llm_principal
+    from langchain_mistralai import ChatMistralAI
+    return ChatMistralAI(model=modele, temperature=0)
 
 # 3. Prompt
 def load_prompt(path=PROMPT_PATH):
@@ -80,6 +97,23 @@ def load_prompt(path=PROMPT_PATH):
         p = yaml.safe_load(f)
     template = ChatPromptTemplate.from_messages([("system", p["system"]), ("user", p["user"])])
     return template, p["version"]
+
+# Corrections relues par l'équipe : certains passages du corpus contiennent
+# une règle dépassée. On ne les supprime pas (le reste du passage est juste),
+# on y attache une note que le modèle lit avec l'extrait.
+CORRECTIONS_PATH = Path("data/corrections.csv")
+
+
+def charger_corrections():
+    if not CORRECTIONS_PATH.exists():
+        return {}
+    import csv
+    with open(CORRECTIONS_PATH, encoding="utf-8") as f:
+        return {(c["titre"], int(c["page"])): c["correction"]
+                for c in csv.DictReader(f, delimiter=";")}
+
+
+CORRECTIONS = charger_corrections()
 
 
 def format_contexte(resultats):
@@ -92,8 +126,12 @@ def format_contexte(resultats):
     blocs = []
     for i, (doc, _score) in enumerate(resultats, start=1):
         m = doc.metadata
-        entete = f"{m['titre']}, p. {m['page']}, {m['date']}"
-        blocs.append(f'<extrait numero="{i}" source="{entete}">\n{doc.page_content}\n</extrait>')
+        entete = f"{m['titre']}, p. {m['page']}, document daté de {m['date']}"
+        texte = doc.page_content
+        correction = CORRECTIONS.get((m["titre"], int(m["page"])))
+        if correction:
+            texte += f"\n[CORRECTION de l'équipe : {correction}]"
+        blocs.append(f'<extrait numero="{i}" source="{entete}">\n{texte}\n</extrait>')
     return "\n\n".join(blocs)
 
 
@@ -104,6 +142,73 @@ def log_call(entree):
     with open(LOG_PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(entree, ensure_ascii=False) + "\n")
 
+# 4b. Option B : traduire la question en français pour la recherche
+PROMPT_TRADUCTION = Path("prompts/traduction.yaml")
+
+def traduire_pour_recherche(question, langue, llm):
+    """
+    Les documents sont en français. Une question en néerlandais ou en arabe
+    retrouve mal les bons passages (mesuré : distance 0,47 à 0,49 contre 0,25
+    en français). On la traduit donc en français, seulement pour la recherche.
+    Questions en français : aucun appel, la question est renvoyée telle quelle.
+    """
+    if langue == "fr":
+        return question
+    template, version = load_prompt(PROMPT_TRADUCTION)
+    debut = time.perf_counter()
+    message = (template | llm).invoke({"question": question})
+    latence = time.perf_counter() - debut
+    usage = message.usage_metadata or {}
+    log_call({
+        "date": datetime.now(timezone.utc).isoformat(),
+        "etape": "traduction",
+        "modele": getattr(llm, "model", None) or getattr(llm, "model_name", None),
+        "prompt_version": version,
+        "question": question,
+        "langue": langue,
+        "tokens_entree": usage.get("input_tokens"),
+        "tokens_sortie": usage.get("output_tokens"),
+        "latence_s": round(latence, 3),
+    })
+    # return message.content.strip()
+     # Sécurité : on ne garde que la première ligne non vide, sans mise en forme,
+    # au cas où le modèle proposerait quand même plusieurs versions.
+    lignes = [l.strip() for l in message.content.splitlines() if l.strip()]
+    traduction = lignes[0].replace("**", "").strip(' "«»') if lignes else ""
+    return traduction or question
+
+# 4c. Questions de suivi : reformuler avec l'historique (fenêtre glissante)
+PROMPT_REFORMULATION = Path("prompts/reformulation_v3.yaml")
+
+def reformuler(question, historique, llm):
+    """
+    "Et pour le loyer ?" ne veut rien dire seul : la recherche ne trouverait
+    rien. On réécrit la question pour qu'elle se comprenne sans l'historique,
+    directement en français (remplace la traduction quand il y a un historique).
+    Sans historique : on ne fait rien ici, la traduction habituelle s'applique.
+    """
+    template, version = load_prompt(PROMPT_REFORMULATION)
+    debut = time.perf_counter()
+    message = (template | llm).invoke({"question": question,
+                                       "historique": formater_historique(historique)})
+    latence = time.perf_counter() - debut
+    usage = message.usage_metadata or {}
+    log_call({
+        "date": datetime.now(timezone.utc).isoformat(),
+        "etape": "reformulation",
+        "modele": getattr(llm, "model", None) or getattr(llm, "model_name", None),
+        "prompt_version": version,
+        "question": question,
+        "nb_echanges": len(historique),
+        "tokens_entree": usage.get("input_tokens"),
+        "tokens_sortie": usage.get("output_tokens"),
+        "latence_s": round(latence, 3),
+    })
+    # Même garde-fou que la traduction : première ligne, sans mise en forme.
+    lignes = [l.strip() for l in message.content.splitlines() if l.strip()]
+    reformulee = lignes[0].replace("**", "").strip(' "«»') if lignes else ""
+    return reformulee or question
+
 
 # 5. Fonction principale
 # Seuil calibré sur un premier test (test_rag.py, 6 questions) :
@@ -113,7 +218,9 @@ def log_call(entree):
 MAX_DISTANCE = 0.45
 
 
-def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None):
+# def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None):
+def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None,
+             langue=None, historique=None):
     """
     Répond à une question à partir des documents indexés.
 
@@ -122,6 +229,8 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         n'a rien trouvé et on n'appelle pas le LLM (économie d'un appel).
         None = pas de filtre. Par défaut MAX_DISTANCE (voir plus haut).
     llm : permet d'injecter un autre modèle (tests, ablation). Par défaut get_llm().
+    historique : derniers échanges [{"question", "reponse"}] (memoire.py).
+        S'il est présent, la question est reformulée avant la recherche.
 
     Renvoie un dict :
         {"reponse": str, "trouve": bool,
@@ -129,8 +238,29 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
          "extraits": [{"titre", "page", "distance"}...],
          "usage":    {"modele", "tokens_entree", "tokens_sortie", "latence_s"} ou None}
     """
-    # 5.1 Recherche 
-    resultats = search(question, k=k, public=public, commune=commune)
+
+    # 5.0 Langue de la réponse, détectée par le code (sauf si on la donne)
+    langue = langue or detecter_langue(question)
+
+    # 5.1 Question pour la recherche (en français) :
+    #   - avec historique : reformulée pour être comprise seule (+ traduite)
+    #   - sans historique : seulement traduite si besoin (option B)
+    llm = llm or get_llm()
+    llm_pretraitement = get_llm_traduction(llm)
+    if historique:
+        question_recherche = reformuler(question, historique, llm_pretraitement)
+    else:
+        question_recherche = traduire_pour_recherche(question, langue, llm_pretraitement)
+    resultats = search(question_recherche, k=k, public=public, commune=commune)
+
+    # Question donnée au modèle pour rédiger. Avec historique, on garde la
+    # question d'origine (elle fixe la langue de la réponse) et on ajoute la
+    # version complète (elle donne le sens). Mesuré : avec la seule version
+    # française, Ministral répondait en français à une question en néerlandais.
+    if historique:
+        question_reponse = f"{question}\n(Question complète : {question_recherche})"
+    else:
+        question_reponse = question
 
     # Extraits trouvés par search() (titre, page, distance), pour l'évaluation (hit@k)
     extraits = [{"titre": d.metadata["titre"], "page": d.metadata["page"],
@@ -138,12 +268,16 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
 
     # Format de sortie commun à tous les cas
     def resultat(reponse, trouve, sources, usage=None):
+        # return {"reponse": reponse, "trouve": trouve, "sources": sources,
+        #         "extraits": extraits, "usage": usage}
         return {"reponse": reponse, "trouve": trouve, "sources": sources,
-                "extraits": extraits, "usage": usage}
+                "extraits": extraits, "usage": usage, "langue": langue,
+                "question_recherche": question_recherche}
 
     # 5.2 Rien de pertinent → réponse fixe, sans appel au LLM
     if not resultats or (max_distance is not None and resultats[0][1] > max_distance):
-        return resultat(PAS_DE_REPONSE, False, [])
+        # return resultat(PAS_DE_REPONSE, False, [])
+        return resultat(pas_de_reponse(langue), False, [])
 
     # 5.3 Construction de la chaîne : prompt → LLM qui renvoie du JSON validé.
     # include_raw=True : on récupère aussi le message brut, qui contient le
@@ -153,7 +287,11 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     chaine = template | llm.with_structured_output(ReponseLLM, include_raw=True)
 
     debut = time.perf_counter()
-    sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question})
+    # sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question})
+    # sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question,
+    #                         "langue": nom_langue(langue)})
+    sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question_reponse,
+                        "langue": nom_langue(langue)})
     latence = time.perf_counter() - debut
 
     brut, parsed = sortie["raw"], sortie["parsed"]
@@ -175,20 +313,27 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         "tokens_sortie": usage.get("output_tokens"),
         "latence_s": round(latence, 3),
         "erreur_format": parsed is None,
+        "langue": langue,
+        "avec_historique": bool(historique),
     })
 
     # 5.4 Le modèle n'a pas respecté le schéma JSON → on ne devine pas,
     # on répond comme si on n'avait rien trouvé.
     if parsed is None:
-        return resultat(PAS_DE_REPONSE, False, [], infos_appel)
+        # return resultat(PAS_DE_REPONSE, False, [], infos_appel)
+        return resultat(pas_de_reponse(langue), False, [], infos_appel)
 
     # 5.5 Citations construites par le code : on ne garde que les numéros
     # valides (entre 1 et k), sans doublons, dans l'ordre donné par le LLM.
     sources = []
+    deja_vues = set()
     for n in dict.fromkeys(parsed.sources):
         if 1 <= n <= len(resultats):
             doc, _ = resultats[n - 1]
             m = doc.metadata
+            if (m["titre"], m["page"]) in deja_vues:
+                continue                     # même page, autre morceau
+            deja_vues.add((m["titre"], m["page"]))
             sources.append({
                 "titre": m["titre"],
                 "page": m["page"],
@@ -208,7 +353,8 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     # ce champ : une réponse est « trouvée » si elle cite au moins une source
     # valide. Sans source, la réponse n'est pas vérifiable → réponse fixe.
     if not sources:
-        return resultat(PAS_DE_REPONSE, False, [], infos_appel)
+        # return resultat(PAS_DE_REPONSE, False, [], infos_appel)
+        return resultat(pas_de_reponse(langue), False, [], infos_appel)
 
     return resultat(parsed.reponse, True, sources, infos_appel)
 
@@ -224,6 +370,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     r = generate(args.question, k=args.k, public=args.public, commune=args.commune)
+    if r["question_recherche"] != args.question:
+        print("Recherche faite avec :", r["question_recherche"])
     print("\n" + r["reponse"])
     if r["sources"]:
         print("\nSources :")
