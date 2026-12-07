@@ -4,9 +4,10 @@ Générer la réponse.
 Chaîne complète :
     question → search() → extraits numérotés → LLM → réponse + sources
 
-Quand les documents ne contiennent pas la réponse, la question est classée :
-    - hors sujet   (rien à voir avec le CPAS)        → message HORS_SUJET
-    - sans réponse (pertinente, mais info absente)   → message PAS_DE_REPONSE
+Routage, AVANT la recherche, sur la question d'origine :
+    - hors sujet (rien à voir avec le CPAS) → message HORS_SUJET, on s'arrête là
+    - sinon → recherche + génération ; si les documents ne contiennent pas
+      la réponse → message PAS_DE_REPONSE (« adressez-vous à votre CPAS »)
 """
 
 import json
@@ -233,16 +234,22 @@ def reformuler(question, historique, llm):
     return reformulee or question
 
 
-# 4d. Pas de réponse : question hors sujet ou juste sans information ?
+# 4d. Routeur : la question est-elle hors sujet ?
 def est_hors_sujet(question, llm):
     """
-    Appelée UNIQUEMENT quand l'agent n'a pas trouvé de réponse : les
-    questions qui ont une réponse ne coûtent donc aucun appel en plus.
-    Renvoie True si la question n'a rien à voir avec le CPAS,
-    False si elle est pertinente mais que les documents ne contiennent pas l'info.
+    Appelée en PREMIER, sur la question d'origine (dans n'importe quelle langue),
+    avant la traduction, la reformulation et la recherche.
 
+    Pourquoi avant (v2) : la v1 classait seulement quand il n'y avait pas de
+    réponse, sur la question traduite ou reformulée. Constat en test : avec
+    l'historique, « Qui a gagné le Ballon d'or ? » était reformulée en question
+    sur le CPAS, la recherche trouvait de vrais extraits et le modèle répondait
+    à côté. La question d'origine, elle, n'est influencée ni par la traduction
+    ni par l'historique.
+
+    Renvoie True si la question n'a rien à voir avec le CPAS.
     En cas de problème (JSON invalide), on renvoie False : il vaut mieux
-    orienter quelqu'un vers son CPAS que lui dire à tort « hors sujet ».
+    chercher une réponse que dire à tort « hors sujet ».
     """
     template, version = load_prompt(PROMPT_HORS_SUJET)
     chaine = template | llm.with_structured_output(ClassementQuestion, include_raw=True)
@@ -307,11 +314,20 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     # 5.0 Langue de la réponse, détectée par le code (sauf si on la donne)
     langue = langue or detecter_langue(question)
 
-    # 5.1 Question pour la recherche (en français) :
-    #   - avec historique : reformulée pour être comprise seule (+ traduite)
-    #   - sans historique : seulement traduite si besoin (option B)
     llm = llm or get_llm()
     llm_pretraitement = get_llm_traduction(llm)
+
+    # 5.1 Routeur : question hors sujet ? → message fixe, et on s'arrête là :
+    # pas de traduction, pas de recherche, pas de génération (appels évités).
+    # On classe la question D'ORIGINE, pas la version traduite ou reformulée.
+    if est_hors_sujet(question, llm_pretraitement):
+        return {"reponse": hors_sujet(langue), "trouve": False, "sources": [],
+                "extraits": [], "usage": None, "langue": langue,
+                "question_recherche": question, "categorie": "hors_sujet"}
+
+    # 5.1b Question pour la recherche (en français) :
+    #   - avec historique : reformulée pour être comprise seule (+ traduite)
+    #   - sans historique : seulement traduite si besoin (option B)
     if historique:
         question_recherche = reformuler(question, historique, llm_pretraitement)
     else:
@@ -339,16 +355,12 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
                 "extraits": extraits, "usage": usage, "langue": langue,
                 "question_recherche": question_recherche, "categorie": categorie}
 
-    # Pas de réponse dans les documents → on choisit le bon message.
-    # On classe question_recherche (en français, et complétée par l'historique
-    # s'il y en a un) : « et pour lui ? » seul serait impossible à classer.
+    # Pas de réponse dans les documents. La question a déjà passé le routeur
+    # (5.1), elle est donc pertinente : on oriente vers le CPAS.
     def resultat_sans_reponse(usage=None):
-        if est_hors_sujet(question_recherche, llm_pretraitement):
-            return resultat(hors_sujet(langue), False, [], usage, categorie="hors_sujet")
         return resultat(pas_de_reponse(langue), False, [], usage, categorie="sans_reponse")
 
-    # 5.2 Rien de pertinent → pas d'appel au LLM pour rédiger,
-    # mais on classe la question pour choisir le bon message.
+    # 5.2 Rien de pertinent → réponse fixe, sans appel au LLM pour rédiger
     if not resultats or (max_distance is not None and resultats[0][1] > max_distance):
         return resultat_sans_reponse()
 
@@ -419,8 +431,7 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     # Constat en test : Ministral 3B répond correctement avec des sources,
     # mais met souvent trouve=false dans son JSON. On ne s'appuie donc pas sur
     # ce champ : une réponse est « trouvée » si elle cite au moins une source
-    # valide. Sans source, la réponse n'est pas vérifiable → message fixe
-    # (hors sujet ou sans réponse, selon le classement).
+    # valide. Sans source, la réponse n'est pas vérifiable → message fixe.
     if not sources:
         return resultat_sans_reponse(infos_appel)
 
