@@ -423,14 +423,26 @@ function blocTechnique(r) {
   </div>`;
 }
 
+
 function blocSources(sources) {
   const items = sources.map((s) => {
     const annee = parseInt(String(s.date).slice(0, 4), 10);
     const ancien = annee && annee < 2020
       ? `<span class="ancien">Document de ${annee} : certaines règles ont pu changer, vérifiez auprès du CPAS.</span>` : "";
+
+    // Titre du document : un lien s'il y a une URL, du texte sinon.
+    // On n'accepte que les liens http(s) : par sécurité, aucune autre forme
+    // de lien (javascript:, etc.) ne doit pouvoir être injectée dans la page.
+    // target="_blank" : ouvre le PDF dans un nouvel onglet, la conversation reste ouverte.
+    // rel="noopener" : le nouvel onglet ne peut pas agir sur la page de l'agent.
+    const lienValide = s.url && /^https?:\/\//.test(s.url);
+    const titre = lienValide
+      ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener">${echapper(s.titre)}</a>`
+      : echapper(s.titre);
+
     return `<li class="source">
       <blockquote><mark>${echapper(s.extrait.trim().replace(/[.…\s]+$/, ""))}…</mark></blockquote>
-      <p class="ref"><strong>${echapper(s.titre)}</strong>, page ${s.page}. ${echapper(s.editeur)}, version ${echapper(s.date)}.</p>
+      <p class="ref"><strong>${titre}</strong>, page ${s.page}. ${echapper(s.editeur)}, version ${echapper(s.date)}.</p>
       ${ancien}
     </li>`;
   }).join("");
