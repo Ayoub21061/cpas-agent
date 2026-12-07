@@ -1,15 +1,15 @@
-cle;titre;editeur;date;public;commune
-11304;Circulaire adresse de référence;SPP Intégration sociale;2023-07;sans-abri;toutes
-15716;Guide des règles de compétence territoriale;SPP Intégration sociale;2025-10;général;toutes
-89480;Loi du 26 mai 2002 droit à l'intégration sociale;Wallex;2025-01;général;toutes
-energie;Brochure énergie;CPAS d'Anderlecht;2023;général;Anderlecht
-pratique;Fiche Le CPAS en pratique;Street Law Clinic ULB;2024;étudiant;toutes
-etudiantes;Guide de l'aide sociale pour les étudiants;Street Law Clinic ULB;2023-06;étudiant;toutes
-Etterbeek;L'action sociale à Etterbeek;CPAS d'Etterbeek;2024;général;Etterbeek
-JETTE;Aides au logement;CPAS de Jette;inconnue;général;Jette
-Organique;Loi organique des CPAS du 8 juillet 1976;Moniteur belge;2018-08;général;toutes
-Revenu;Guide du revenu d'intégration;SPP Intégration sociale;2023-01;général;toutes
-projet;Guide du PIIS;SPP Intégration sociale;2019-07;général;toutes
-sans-abri;Guide pour les sans-abri;SPP Intégration sociale;2023-01;sans-abri;toutes
-usagers;Guide pour les usagers du CPAS;SPP Intégration sociale;2013-09;général;toutes
-ep2015;Guide d'accompagnement CPAS;Cultures & Santé;2015;général;toutes
+cle;titre;editeur;date;public;commune;url
+11304;Circulaire adresse de référence;SPP Intégration sociale;2023-07;sans-abri;toutes;https://www.uvcw.be/no_index/files/11304-230711---circulaire_adresse_de_reference_070723.pdf
+15716;Guide des règles de compétence territoriale;SPP Intégration sociale;2025-10;général;toutes;https://www.uvcw.be/no_index/files/15716-guide-pratique--les-rgles-de-comptence-territoriale-des-cpas-22-octobre-2025.pdf
+89480;Loi du 26 mai 2002 droit à l'intégration sociale;Wallex;2025-01;général;toutes;
+energie;Brochure énergie;CPAS d'Anderlecht;2023;général;Anderlecht;
+pratique;Fiche Le CPAS en pratique;Street Law Clinic ULB;2024;étudiant;toutes;https://streetlawclinic.ulb.be/wp-content/uploads/2024/03/Fiche-Le-CPAS-en-pratique.pdf
+etudiantes;Guide de l'aide sociale pour les étudiants;Street Law Clinic ULB;2023-06;étudiant;toutes;
+Etterbeek;L'action sociale à Etterbeek;CPAS d'Etterbeek;2024;général;Etterbeek;https://cpas.etterbeek.be/sites/default/files/2024-02/L%27action%20sociale%20%C3%A0%20Etterbeek%20-%20Guide%20d%27information.pdf
+JETTE;Aides au logement;CPAS de Jette;inconnue;général;Jette;
+Organique;Loi organique des CPAS du 8 juillet 1976;Moniteur belge;2018-08;général;toutes;
+Revenu;Guide du revenu d'intégration;SPP Intégration sociale;2023-01;général;toutes;https://cpas.etterbeek.be/sites/default/files/2023-03/SPP%20Guide%20du%20Revenu%20d%27Int%C3%A9gration.pdf
+projet;Guide du PIIS;SPP Intégration sociale;2019-07;général;toutes;https://cpas.etterbeek.be/sites/default/files/2023-03/SPP%20Guide%20du%20projet%20individualis%C3%A9%20d%27int%C3%A9gration%20sociale.pdf
+sans-abri;Guide pour les sans-abri;SPP Intégration sociale;2023-01;sans-abri;toutes;https://cpas.etterbeek.be/sites/default/files/2023-03/SPP%20Guide%20pour%20les%20sans-abri.pdf
+usagers;Guide pour les usagers du CPAS;SPP Intégration sociale;2013-09;général;toutes;https://cpas.etterbeek.be/sites/default/files/2023-03/SPP%20Guide%20pour%20les%20usagers%20du%20CPAS.pdf
+ep2015;Guide d'accompagnement CPAS;Cultures & Santé;2015;général;toutes;

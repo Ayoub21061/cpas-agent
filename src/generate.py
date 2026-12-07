@@ -19,6 +19,8 @@ from pydantic import BaseModel, Field
 
 from search import search
 
+from metadata import load_sources
+
 load_dotenv()
 
 PROMPT_PATH = Path("prompts/answer.yaml")
@@ -31,6 +33,7 @@ PAS_DE_REPONSE = (
     "Le mieux est de poser la question directement à votre CPAS."
 )
 
+URLS = {s["titre"]: (s.get("url") or "").strip() for s in load_sources()}
 
 # 1. Format de sortie imposé au LLM
 
@@ -192,6 +195,11 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
                 "date": m["date"],
                 "editeur": m["editeur"],
                 "extrait": doc.page_content[:200],
+                # Lien construit par le CODE, jamais par le LLM (il pourrait
+                # inventer une URL). "#page=N" demande au lecteur PDF du
+                # navigateur d'ouvrir directement la bonne page.
+                # Pas d'URL connue pour ce document → chaîne vide.
+                "url": f"{URLS[m['titre']]}#page={m['page']}" if URLS.get(m["titre"]) else "",
             })
 
     # 5.6 « trouvé » est décidé par le CODE, pas par le LLM.
