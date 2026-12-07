@@ -39,6 +39,40 @@ SALUTATIONS = {
     "مرحبا": "ar", "السلام": "ar", "سلام": "ar", "شكرا": "ar",
 }
 
+# Message fixe pour une question qui n'a rien à voir avec le CPAS.
+# Traduit à l'avance, comme PAS_DE_REPONSE : pas d'appel au LLM pour le rédiger.
+# Il ne dit pas seulement « je ne peux pas », il rappelle ce que l'agent sait
+# faire, pour que la personne puisse reformuler (marche aussi pour « bonjour »).
+HORS_SUJET = {
+    "fr": "Je suis un assistant spécialisé dans les aides du CPAS : revenu d'intégration, "
+          "aide médicale, logement, énergie, dettes, frais scolaires… "
+          "Je ne peux pas répondre à cette question, mais n'hésitez pas à m'interroger sur vos droits sociaux.",
+    "nl": "Ik ben een assistent gespecialiseerd in de hulp van het OCMW: leefloon, "
+          "medische hulp, huisvesting, energie, schulden, schoolkosten… "
+          "Op deze vraag kan ik niet antwoorden, maar stel me gerust een vraag over uw sociale rechten.",
+    "en": "I am an assistant specialised in CPAS support: integration income, "
+          "medical aid, housing, energy, debts, school costs… "
+          "I cannot answer this question, but feel free to ask me about your social rights.",
+    "ar": "أنا مساعد متخصص في مساعدات مركز العمل الاجتماعي (CPAS): دخل الإدماج، "
+          "المساعدة الطبية، السكن، الطاقة، الديون، المصاريف المدرسية… "
+          "لا أستطيع الإجابة عن هذا السؤال، لكن يمكنك أن تسألني عن حقوقك الاجتماعية.",
+    "es": "Soy un asistente especializado en las ayudas del CPAS: ingreso de integración, "
+          "ayuda médica, vivienda, energía, deudas, gastos escolares… "
+          "No puedo responder a esta pregunta, pero puede preguntarme sobre sus derechos sociales.",
+    "pt": "Sou um assistente especializado nos apoios do CPAS: rendimento de integração, "
+          "ajuda médica, habitação, energia, dívidas, despesas escolares… "
+          "Não posso responder a esta pergunta, mas pode perguntar-me sobre os seus direitos sociais.",
+    "tr": "CPAS yardımları konusunda uzmanlaşmış bir asistanım: entegrasyon geliri, "
+          "tıbbi yardım, konut, enerji, borçlar, okul masrafları… "
+          "Bu soruyu yanıtlayamam, ancak sosyal haklarınızla ilgili bana soru sorabilirsiniz.",
+    "ro": "Sunt un asistent specializat în ajutoarele CPAS: venitul de integrare, "
+          "ajutor medical, locuință, energie, datorii, cheltuieli școlare… "
+          "Nu pot răspunde la această întrebare, dar mă puteți întreba despre drepturile dumneavoastră sociale.",
+    "pl": "Jestem asystentem specjalizującym się w pomocy CPAS: dochód integracyjny, "
+          "pomoc medyczna, mieszkanie, energia, długi, koszty szkolne… "
+          "Nie mogę odpowiedzieć na to pytanie, ale proszę pytać mnie o swoje prawa socjalne.",
+}
+
 PAR_DEFAUT = "fr"
 CONFIANCE_MIN = 0.4   # en dessous, on garde le français
 ECART_MIN = 2.0 # elle doit être au moins 2 fois plus probable que la suivante
@@ -124,3 +158,8 @@ if __name__ == "__main__":
     for q in exemples:
         code = detecter_langue(q)
         print(f"{code}  {nom_langue(code):12} {q}")
+
+
+def hors_sujet(code):
+    """Message hors sujet dans la langue de la personne (français par défaut)."""
+    return HORS_SUJET.get(code, HORS_SUJET[PAR_DEFAUT])

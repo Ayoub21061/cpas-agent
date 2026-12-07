@@ -4,6 +4,9 @@ Générer la réponse.
 Chaîne complète :
     question → search() → extraits numérotés → LLM → réponse + sources
 
+Quand les documents ne contiennent pas la réponse, la question est classée :
+    - hors sujet   (rien à voir avec le CPAS)        → message HORS_SUJET
+    - sans réponse (pertinente, mais info absente)   → message PAS_DE_REPONSE
 """
 
 import json
@@ -16,7 +19,7 @@ import yaml
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
-from langue import detecter_langue, nom_langue, pas_de_reponse
+from langue import detecter_langue, nom_langue, pas_de_reponse, hors_sujet
 
 from memoire import formater_historique
 from search import search
@@ -30,6 +33,9 @@ PROMPT_PATH = Path("prompts/answer_v2.yaml")
 # PROMPT_PATH = Path("prompts/answer_v3.yaml")
 LOG_PATH = Path("logs/llm_calls.jsonl")
 
+# Prompt du classement « hors sujet / sans réponse » (voir est_hors_sujet)
+PROMPT_HORS_SUJET = Path("prompts/hors_sujet.yaml")
+
 # # Message renvoyé quand la recherche ne trouve rien d'exploitable.
 # # Ecrit en dur : pas besoin d'appeler le LLM pour dire « je ne sais pas ».
 # PAS_DE_REPONSE = (
@@ -37,9 +43,16 @@ LOG_PATH = Path("logs/llm_calls.jsonl")
 #     "Le mieux est de poser la question directement à votre CPAS."
 # )
 
+# Table « titre du document → URL d'origine », construite une seule fois
+# au chargement du module (pas à chaque question).
+# Le titre sert de clé : il est à la fois dans sources.csv et dans les
+# métadonnées de chaque extrait (doc.metadata["titre"]), donc pas besoin
+# de réindexer le corpus pour avoir les liens.
+# Colonne absente ou vide → "" : le site affichera le titre sans lien.
 URLS = {s["titre"]: (s.get("url") or "").strip() for s in load_sources()}
 
-# 1. Format de sortie imposé au LLM
+
+# 1. Formats de sortie imposés au LLM
 
 # Avec with_structured_output(), LangChain demande au modèle de répondre en
 # JSON qui respecte ce schéma, puis le valide avec Pydantic. Si le JSON est
@@ -57,6 +70,16 @@ class ReponseLLM(BaseModel):
         description="true si les extraits contiennent la réponse, sinon false."
     )
 
+
+class ClassementQuestion(BaseModel):
+    # Sortie structurée du classement : le modèle doit renvoyer ce JSON,
+    # validé par Pydantic.
+    hors_sujet: bool = Field(
+        description="true si la question n'a aucun lien avec le CPAS ou les aides sociales."
+    )
+    raison: str = Field(
+        description="Une phrase courte qui justifie le choix (pour les logs)."
+    )
 
 
 # 2. Choix du modèle (API Mistral ou ollama si en local)
@@ -171,7 +194,7 @@ def traduire_pour_recherche(question, langue, llm):
         "latence_s": round(latence, 3),
     })
     # return message.content.strip()
-     # Sécurité : on ne garde que la première ligne non vide, sans mise en forme,
+    # Sécurité : on ne garde que la première ligne non vide, sans mise en forme,
     # au cas où le modèle proposerait quand même plusieurs versions.
     lignes = [l.strip() for l in message.content.splitlines() if l.strip()]
     traduction = lignes[0].replace("**", "").strip(' "«»') if lignes else ""
@@ -210,6 +233,46 @@ def reformuler(question, historique, llm):
     return reformulee or question
 
 
+# 4d. Pas de réponse : question hors sujet ou juste sans information ?
+def est_hors_sujet(question, llm):
+    """
+    Appelée UNIQUEMENT quand l'agent n'a pas trouvé de réponse : les
+    questions qui ont une réponse ne coûtent donc aucun appel en plus.
+    Renvoie True si la question n'a rien à voir avec le CPAS,
+    False si elle est pertinente mais que les documents ne contiennent pas l'info.
+
+    En cas de problème (JSON invalide), on renvoie False : il vaut mieux
+    orienter quelqu'un vers son CPAS que lui dire à tort « hors sujet ».
+    """
+    template, version = load_prompt(PROMPT_HORS_SUJET)
+    chaine = template | llm.with_structured_output(ClassementQuestion, include_raw=True)
+
+    debut = time.perf_counter()
+    sortie = chaine.invoke({"question": question})
+    latence = time.perf_counter() - debut
+
+    brut, parsed = sortie["raw"], sortie["parsed"]
+    usage = getattr(brut, "usage_metadata", None) or {}
+
+    # Même format de log que les autres étapes : cet appel compte dans le
+    # coût (tokens, latence) et donc dans l'impact environnemental.
+    log_call({
+        "date": datetime.now(timezone.utc).isoformat(),
+        "etape": "hors_sujet",
+        "modele": getattr(llm, "model", None) or getattr(llm, "model_name", None),
+        "prompt_version": version,
+        "question": question,
+        "tokens_entree": usage.get("input_tokens"),
+        "tokens_sortie": usage.get("output_tokens"),
+        "latence_s": round(latence, 3),
+        "erreur_format": parsed is None,
+        "hors_sujet": parsed.hors_sujet if parsed else None,
+        "raison": parsed.raison if parsed else None,
+    })
+
+    return bool(parsed and parsed.hors_sujet)
+
+
 # 5. Fonction principale
 # Seuil calibré sur un premier test (test_rag.py, 6 questions) :
 #   questions couvertes : meilleure distance entre 0.24 et 0.33
@@ -226,7 +289,7 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
 
     max_distance : Chroma renvoie une DISTANCE (plus petit = plus proche).
         Si le meilleur extrait est plus loin que ce seuil, on considère qu'on
-        n'a rien trouvé et on n'appelle pas le LLM (économie d'un appel).
+        n'a rien trouvé et on n'appelle pas le LLM pour rédiger (économie d'un appel).
         None = pas de filtre. Par défaut MAX_DISTANCE (voir plus haut).
     llm : permet d'injecter un autre modèle (tests, ablation). Par défaut get_llm().
     historique : derniers échanges [{"question", "reponse"}] (memoire.py).
@@ -234,9 +297,11 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
 
     Renvoie un dict :
         {"reponse": str, "trouve": bool,
-         "sources":  [{"titre", "page", "date", "editeur", "extrait"}...],
+         "sources":  [{"titre", "page", "date", "editeur", "extrait", "url"}...],
          "extraits": [{"titre", "page", "distance"}...],
-         "usage":    {"modele", "tokens_entree", "tokens_sortie", "latence_s"} ou None}
+         "usage":    {"modele", "tokens_entree", "tokens_sortie", "latence_s"} ou None,
+         "langue": str, "question_recherche": str,
+         "categorie": "repondu" | "sans_reponse" | "hors_sujet"}
     """
 
     # 5.0 Langue de la réponse, détectée par le code (sauf si on la donne)
@@ -266,32 +331,36 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     extraits = [{"titre": d.metadata["titre"], "page": d.metadata["page"],
                  "distance": round(s, 3)} for d, s in resultats]
 
-    # Format de sortie commun à tous les cas
-    def resultat(reponse, trouve, sources, usage=None):
-        # return {"reponse": reponse, "trouve": trouve, "sources": sources,
-        #         "extraits": extraits, "usage": usage}
+    # Format de sortie commun à tous les cas.
+    # categorie : "repondu", "sans_reponse" ou "hors_sujet"
+    # (utile pour l'évaluation et, si besoin, pour l'affichage sur le site).
+    def resultat(reponse, trouve, sources, usage=None, categorie="repondu"):
         return {"reponse": reponse, "trouve": trouve, "sources": sources,
                 "extraits": extraits, "usage": usage, "langue": langue,
-                "question_recherche": question_recherche}
+                "question_recherche": question_recherche, "categorie": categorie}
 
-    # 5.2 Rien de pertinent → réponse fixe, sans appel au LLM
+    # Pas de réponse dans les documents → on choisit le bon message.
+    # On classe question_recherche (en français, et complétée par l'historique
+    # s'il y en a un) : « et pour lui ? » seul serait impossible à classer.
+    def resultat_sans_reponse(usage=None):
+        if est_hors_sujet(question_recherche, llm_pretraitement):
+            return resultat(hors_sujet(langue), False, [], usage, categorie="hors_sujet")
+        return resultat(pas_de_reponse(langue), False, [], usage, categorie="sans_reponse")
+
+    # 5.2 Rien de pertinent → pas d'appel au LLM pour rédiger,
+    # mais on classe la question pour choisir le bon message.
     if not resultats or (max_distance is not None and resultats[0][1] > max_distance):
-        # return resultat(PAS_DE_REPONSE, False, [])
-        return resultat(pas_de_reponse(langue), False, [])
+        return resultat_sans_reponse()
 
     # 5.3 Construction de la chaîne : prompt → LLM qui renvoie du JSON validé.
     # include_raw=True : on récupère aussi le message brut, qui contient le
     # nombre de tokens consommés (pour les logs et EcoLogits).
-    llm = llm or get_llm()
     template, version = load_prompt()
     chaine = template | llm.with_structured_output(ReponseLLM, include_raw=True)
 
     debut = time.perf_counter()
-    # sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question})
-    # sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question,
-    #                         "langue": nom_langue(langue)})
     sortie = chaine.invoke({"contexte": format_contexte(resultats), "question": question_reponse,
-                        "langue": nom_langue(langue)})
+                            "langue": nom_langue(langue)})
     latence = time.perf_counter() - debut
 
     brut, parsed = sortie["raw"], sortie["parsed"]
@@ -318,10 +387,9 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     })
 
     # 5.4 Le modèle n'a pas respecté le schéma JSON → on ne devine pas,
-    # on répond comme si on n'avait rien trouvé.
+    # on répond comme si on n'avait rien trouvé (avec le bon message).
     if parsed is None:
-        # return resultat(PAS_DE_REPONSE, False, [], infos_appel)
-        return resultat(pas_de_reponse(langue), False, [], infos_appel)
+        return resultat_sans_reponse(infos_appel)
 
     # 5.5 Citations construites par le code : on ne garde que les numéros
     # valides (entre 1 et k), sans doublons, dans l'ordre donné par le LLM.
@@ -351,10 +419,10 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
     # Constat en test : Ministral 3B répond correctement avec des sources,
     # mais met souvent trouve=false dans son JSON. On ne s'appuie donc pas sur
     # ce champ : une réponse est « trouvée » si elle cite au moins une source
-    # valide. Sans source, la réponse n'est pas vérifiable → réponse fixe.
+    # valide. Sans source, la réponse n'est pas vérifiable → message fixe
+    # (hors sujet ou sans réponse, selon le classement).
     if not sources:
-        # return resultat(PAS_DE_REPONSE, False, [], infos_appel)
-        return resultat(pas_de_reponse(langue), False, [], infos_appel)
+        return resultat_sans_reponse(infos_appel)
 
     return resultat(parsed.reponse, True, sources, infos_appel)
 
@@ -372,8 +440,10 @@ if __name__ == "__main__":
     r = generate(args.question, k=args.k, public=args.public, commune=args.commune)
     if r["question_recherche"] != args.question:
         print("Recherche faite avec :", r["question_recherche"])
-    print("\n" + r["reponse"])
+    print(f"\n[{r['categorie']}]")
+    print(r["reponse"])
     if r["sources"]:
         print("\nSources :")
         for s in r["sources"]:
-            print(f"  - {s['titre']} ({s['editeur']}, {s['date']}), p. {s['page']}")
+            lien = f" → {s['url']}" if s.get("url") else ""
+            print(f"  - {s['titre']} ({s['editeur']}, {s['date']}), p. {s['page']}{lien}")
