@@ -84,8 +84,9 @@ def verifier_titres(cas):
 
 
 # Évaluation d'une question
-def evaluer_cas(cas, k):
-    r = generate(cas["question"], k=k, public=cas["public"], commune=cas["commune"])
+def evaluer_cas(cas, k, memoire=True):
+    r = generate(cas["question"], k=k, public=cas["public"], commune=cas["commune"],
+                 historique=cas.get("historique") if memoire else None)
 
     ligne = {
         "id": cas["id"],
@@ -97,6 +98,7 @@ def evaluer_cas(cas, k):
         "sources_citees": [f"{s['titre']} p.{s['page']}" for s in r["sources"]],
         "extraits": r["extraits"],
         "usage": r["usage"],
+        "type": cas.get("type"),
     }
 
     ligne["question_recherche"] = r.get("question_recherche")
@@ -167,6 +169,8 @@ if __name__ == "__main__":
     parser.add_argument("-k", type=int, default=4, help="nombre d'extraits récupérés")
     parser.add_argument("--benchmark", type=Path, default=BENCHMARK,
                         help="fichier de questions (par défaut data/benchmark.json)")
+    parser.add_argument("--sans-memoire", action="store_true",
+                    help="ignore l'historique des cas (ablation de la mémoire)")
     args = parser.parse_args()
 
     with open(args.benchmark, encoding="utf-8") as f:
@@ -177,7 +181,7 @@ if __name__ == "__main__":
 
     lignes = []
     for c in cas:
-        l = evaluer_cas(c, args.k)
+        l = evaluer_cas(c, args.k, memoire=not args.sans_memoire)
         lignes.append(l)
         # Affichage court au fil de l'eau
         etat = "OK " if l["decision_ok"] else "ERR"
@@ -202,13 +206,22 @@ if __name__ == "__main__":
             par_langue[code] = {c: r[c] for c in ("hit_at_k", "exactitude_decision",
                                                   "refus_a_tort", "langue_correcte")}
         resume["par_langue"] = par_langue
-    resume.update({"benchmark": args.benchmark.name,
+        resume.update({"benchmark": args.benchmark.name,
                    "split": args.split, "k": args.k,
                    # nom réel du modèle (renvoyé par generate), sinon celui du .env
                    "modele": next((l["usage"]["modele"] for l in lignes if l["usage"]),
                                   os.getenv("LLM_MODEL", "ministral-3b-latest")),
                    "date": datetime.now().isoformat(timespec="minutes"),
                    "modele_traduction": os.getenv("TRADUCTION_MODEL") or "même modèle"})
+    # Résumé par type, seulement si les questions ont un champ "type" (benchmark de suivi)
+    types = [l["type"] for l in lignes if l.get("type")]
+    if types:
+        resume["par_type"] = {}
+        for t in dict.fromkeys(types):
+            r = resumer([l for l in lignes if l.get("type") == t])
+            resume["par_type"][t] = {c: r[c] for c in ("hit_at_k", "exactitude_decision",
+                                                    "fausses_reponses", "refus_a_tort")}
+    resume["memoire"] = not args.sans_memoire
 
     print("\n--- Résumé ---")
     for cle, val in resume.items():
@@ -222,6 +235,8 @@ if __name__ == "__main__":
     # Sauvegarde : détail par question + résumé (pour le rapport et l'ablation)
     RESULTS.mkdir(exist_ok=True)
     suffixe = "" if args.benchmark.name == BENCHMARK.name else f"_{args.benchmark.stem}"
+    if args.sans_memoire:
+        suffixe += "_sans_memoire"
     nom = f"{datetime.now():%Y%m%d-%H%M}_{resume['modele']}{suffixe}_{args.split}_k{args.k}"
     with open(RESULTS / f"{nom}.jsonl", "w", encoding="utf-8") as f:
         for l in lignes:

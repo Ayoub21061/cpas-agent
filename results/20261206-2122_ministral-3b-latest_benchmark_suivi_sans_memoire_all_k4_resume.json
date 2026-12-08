@@ -1,0 +1,62 @@
+{
+  "nb_questions": 13,
+  "exactitude_decision": 1,
+  "fausses_reponses": "0/3",
+  "refus_a_tort": "0/10",
+  "hit_at_k": 0.6,
+  "precision_citations": 0.333,
+  "couverture_faits": 0.625,
+  "nb_appels_llm": 11,
+  "latence_moyenne_s": 0.861,
+  "tokens_entree_moyens": 1422.182,
+  "tokens_sortie_moyens": 112.182,
+  "langue_correcte": 1,
+  "reponses_contredites": "0/2",
+  "par_langue": {
+    "fr": {
+      "hit_at_k": 0.625,
+      "exactitude_decision": 1,
+      "refus_a_tort": "0/8",
+      "langue_correcte": 1
+    },
+    "nl": {
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "refus_a_tort": "0/1",
+      "langue_correcte": 1
+    },
+    "en": {
+      "hit_at_k": 0,
+      "exactitude_decision": 1,
+      "refus_a_tort": "0/1",
+      "langue_correcte": 1
+    }
+  },
+  "benchmark": "benchmark_suivi.json",
+  "split": "all",
+  "k": 4,
+  "modele": "ministral-3b-latest",
+  "date": "2026-12-06T21:22",
+  "modele_traduction": "mistral-small-latest",
+  "par_type": {
+    "suivi": {
+      "hit_at_k": 0.5,
+      "exactitude_decision": 1,
+      "fausses_reponses": "0/0",
+      "refus_a_tort": "0/8"
+    },
+    "changement": {
+      "hit_at_k": null,
+      "exactitude_decision": 1,
+      "fausses_reponses": "0/3",
+      "refus_a_tort": "0/0"
+    },
+    "autonome": {
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "fausses_reponses": "0/0",
+      "refus_a_tort": "0/2"
+    }
+  },
+  "memoire": false
+}
