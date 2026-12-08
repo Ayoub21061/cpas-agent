@@ -83,36 +83,70 @@ class ClassementQuestion(BaseModel):
     )
 
 
-# 2. Choix du modèle (API Mistral ou ollama si en local)
-def get_llm():
+# 2. Choix du modèle (API Mistral ou Ollama en local)
+
+# Modèle utilisé par défaut pour chaque fournisseur, si LLM_MODEL est vide.
+MODELES_PAR_DEFAUT = {
+    "mistral": "ministral-3b-latest",
+    "ollama": "ministral-3:3b",
+}
+
+
+def construire_llm(provider, modele=None):
     """
-    Le fournisseur se choisit dans le fichier .env, sans toucher au code :
-        LLM_PROVIDER=mistral   (par défaut)  → API Mistral, il faut MISTRAL_API_KEY
-        LLM_PROVIDER=ollama                   → modèle local servi par Ollama
-    Le nom du modèle se règle avec LLM_MODEL.
+    Crée le modèle de chat LangChain pour un fournisseur donné.
+    Les deux classes ont la même interface (invoke, with_structured_output,
+    bind_tools), donc le reste du code ne dépend pas du fournisseur.
     temperature=0 : le modèle choisit toujours le mot le plus probable, donc
     les réponses sont stables d'une exécution à l'autre.
     """
-    provider = os.getenv("LLM_PROVIDER", "mistral")
+    modele = modele or MODELES_PAR_DEFAUT[provider]
     if provider == "ollama":
         from langchain_ollama import ChatOllama
-        return ChatOllama(model=os.getenv("LLM_MODEL", "ministral-3:3b"), temperature=0)
-
+        return ChatOllama(model=modele, temperature=0)
+    # Clé lue dans la variable d'environnement MISTRAL_API_KEY.
     from langchain_mistralai import ChatMistralAI
-    return ChatMistralAI(model=os.getenv("LLM_MODEL", "ministral-3b-latest"), temperature=0)
+    return ChatMistralAI(model=modele, temperature=0)
+
+
+def get_llm():
+    """
+    Modèle qui rédige les réponses (chaîne RAG, étape 7).
+    Le fournisseur se choisit dans le fichier .env, sans toucher au code :
+        LLM_PROVIDER=mistral   (par défaut)  → API Mistral, il faut MISTRAL_API_KEY
+        LLM_PROVIDER=ollama                   → modèle local servi par Ollama
+    Le nom du modèle se règle avec LLM_MODEL (sinon MODELES_PAR_DEFAUT).
+    """
+    provider = os.getenv("LLM_PROVIDER", "mistral")
+    return construire_llm(provider, os.getenv("LLM_MODEL"))
+
+
+def get_llm_agent():
+    """
+    Modèle qui fait tourner la boucle des agents (choix des outils).
+    Si AGENT_MODEL est défini dans le .env, on utilise ce modèle : choisir le
+    bon outil avec les bons arguments demande plus qu'écrire 5 phrases à
+    partir d'extraits, un modèle plus grand peut être nécessaire (ex.
+    mistral-small-latest), sans grossir le modèle de rédaction.
+    Sinon, le même que get_llm(). À comparer dans l'ablation (score et gCO2e).
+    """
+    modele = os.getenv("AGENT_MODEL")
+    if not modele:
+        return get_llm()
+    return construire_llm(os.getenv("LLM_PROVIDER", "mistral"), modele)
+
 
 def get_llm_traduction(llm_principal):
     """
-    Modèle utilisé pour traduire la question (option B).
+    Modèle utilisé pour les appels courts (traduction, reformulation, routeur).
     Par défaut, le même que pour la réponse. Si TRADUCTION_MODEL est défini
     dans le .env, on utilise ce modèle, par exemple un modèle plus grand,
-    meilleur en turc ou en arabe, pour cet appel court uniquement.
+    meilleur en turc ou en arabe, pour ces appels courts uniquement.
     """
     modele = os.getenv("TRADUCTION_MODEL")
     if not modele:
         return llm_principal
-    from langchain_mistralai import ChatMistralAI
-    return ChatMistralAI(model=modele, temperature=0)
+    return construire_llm(os.getenv("LLM_PROVIDER", "mistral"), modele)
 
 # 3. Prompt
 def load_prompt(path=PROMPT_PATH):
@@ -235,6 +269,8 @@ def reformuler(question, historique, llm):
 
 
 # 4d. Routeur : la question est-elle hors sujet ?
+# Utilisé par generate() (chaîne fixe, évaluée par evaluate.py). Le site, lui,
+# utilise routeur.py, qui choisit en plus l'agent (4 classes).
 def est_hors_sujet(question, llm):
     """
     Appelée en PREMIER, sur la question d'origine (dans n'importe quelle langue),
@@ -332,8 +368,6 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         question_recherche = reformuler(question, historique, llm_pretraitement)
     else:
         question_recherche = traduire_pour_recherche(question, langue, llm_pretraitement)
-    resultats = search(question_recherche, k=k, public=public, commune=commune)
-
     # Question donnée au modèle pour rédiger. Avec historique, on garde la
     # question d'origine (elle fixe la langue de la réponse) et on ajoute la
     # version complète (elle donne le sens). Mesuré : avec la seule version
@@ -342,6 +376,32 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         question_reponse = f"{question}\n(Question complète : {question_recherche})"
     else:
         question_reponse = question
+
+
+    # 5.2 à 5.6 : recherche + rédaction, dans une fonction à part pour que
+    # les agents puissent l'utiliser comme outil (agents.py).
+    return repondre_depuis_documents(
+        question_recherche, question_reponse, langue, k=k, public=public,
+        commune=commune, max_distance=max_distance, llm=llm,
+        avec_historique=bool(historique))
+
+
+def repondre_depuis_documents(question_recherche, question_reponse, langue, k=4,
+                              public="général", commune=None,
+                              max_distance=MAX_DISTANCE, llm=None, avec_historique=False):
+    """
+    Partie « RAG » de la chaîne : recherche dans l'index, puis rédaction par le
+    LLM avec sortie structurée, puis citations construites par le code.
+
+    question_recherche : question en français, envoyée à la recherche.
+    question_reponse   : question donnée au modèle pour rédiger (elle fixe
+                         aussi la langue de la réponse avec `langue`).
+    Utilisée par generate() (pipeline) et par l'outil chercher_dans_documents
+    des agents (agents.py). Même format de retour que generate().
+    """
+    llm = llm or get_llm()
+    resultats = search(question_recherche, k=k, public=public, commune=commune)
+
 
     # Extraits trouvés par search() (titre, page, distance), pour l'évaluation (hit@k)
     extraits = [{"titre": d.metadata["titre"], "page": d.metadata["page"],
@@ -389,13 +449,13 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         "etape": "generate",
         "modele": getattr(llm, "model", None) or getattr(llm, "model_name", None),
         "prompt_version": version,
-        "question": question,
+        "question": question_reponse,
         "tokens_entree": usage.get("input_tokens"),
         "tokens_sortie": usage.get("output_tokens"),
         "latence_s": round(latence, 3),
         "erreur_format": parsed is None,
         "langue": langue,
-        "avec_historique": bool(historique),
+        "avec_historique": avec_historique,
     })
 
     # 5.4 Le modèle n'a pas respecté le schéma JSON → on ne devine pas,
