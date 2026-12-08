@@ -1,0 +1,490 @@
+[
+  {
+    "id": "s01",
+    "split": "test",
+    "type": "suivi",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Quelles sont les conditions pour avoir le revenu d'intégration ?",
+        "reponse": "Il faut résider en Belgique, être majeur (sauf exceptions), ne pas avoir assez de ressources, faire valoir ses droits aux autres aides et être disposé à travailler."
+      }
+    ],
+    "question": "Et c'est combien pour quelqu'un qui vit seul ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du revenu d'intégration",
+        "pages": [
+          6,
+          7
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "isolé",
+        "isolee"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « Quelles sont les conditions pour avoir le revenu d'intégration ? ». Même sens que q04 : Quel est le montant du revenu d'intégration pour une personne isolée ?"
+  },
+  {
+    "id": "s02",
+    "split": "test",
+    "type": "suivi",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "En combien de temps le CPAS doit-il prendre sa décision après ma demande ?",
+        "reponse": "Le CPAS doit décider dans les 30 jours après votre demande, puis vous envoyer sa décision dans les 8 jours."
+      }
+    ],
+    "question": "Et si je ne suis pas d'accord avec la décision, j'ai combien de temps ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Loi du 26 mai 2002 droit à l'intégration sociale",
+        "pages": [
+          19
+        ]
+      },
+      {
+        "titre": "Guide du revenu d'intégration",
+        "pages": [
+          8,
+          9
+        ]
+      },
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          29,
+          30
+        ]
+      },
+      {
+        "titre": "Guide d'accompagnement CPAS",
+        "pages": [
+          26
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "3 mois",
+        "trois mois"
+      ],
+      [
+        "tribunal du travail"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « En combien de temps le CPAS doit-il prendre sa décision après ma demande ? ». Même sens que q03 : Combien de temps ai-je pour contester une décision du CPAS ?"
+  },
+  {
+    "id": "s03",
+    "split": "dev",
+    "type": "suivi",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "En combien de temps le CPAS doit-il prendre sa décision après ma demande ?",
+        "reponse": "Le CPAS doit décider dans les 30 jours après votre demande, puis vous envoyer sa décision dans les 8 jours."
+      }
+    ],
+    "question": "Et s'il ne répond pas du tout ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Loi du 26 mai 2002 droit à l'intégration sociale",
+        "pages": [
+          19
+        ]
+      },
+      {
+        "titre": "Loi organique des CPAS du 8 juillet 1976",
+        "pages": [
+          10
+        ]
+      },
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          30
+        ]
+      },
+      {
+        "titre": "Guide de l'aide sociale pour les étudiants",
+        "pages": [
+          80,
+          81
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "trois mois",
+        "3 mois"
+      ]
+    ],
+    "faits_interdits": [
+      [
+        "illimité",
+        "sans limite",
+        "pas de limite",
+        "pas de délai",
+        "à tout moment"
+      ]
+    ],
+    "note": "Suivi de « En combien de temps le CPAS doit-il prendre sa décision après ma demande ? ». Même sens que q22 : Le CPAS ne m'a pas répondu après 30 jours. Combien de temps ai-je pour faire un recours ?"
+  },
+  {
+    "id": "s04",
+    "split": "dev",
+    "type": "suivi",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Quelles sont les conditions pour avoir le revenu d'intégration ?",
+        "reponse": "Il faut résider en Belgique, être majeur (sauf exceptions), ne pas avoir assez de ressources, faire valoir ses droits aux autres aides et être disposé à travailler."
+      }
+    ],
+    "question": "Est-ce que je devrai le rembourser un jour ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du revenu d'intégration",
+        "pages": [
+          7,
+          8
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "rembourser"
+      ],
+      [
+        "fausse",
+        "retroacti",
+        "autre revenu"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « Quelles sont les conditions pour avoir le revenu d'intégration ? ». Même sens que q16 : Est-ce que je devrai rembourser le revenu d'intégration ?"
+  },
+  {
+    "id": "s05",
+    "split": "dev",
+    "type": "suivi",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Le CPAS doit-il me donner une preuve que j'ai introduit ma demande ?",
+        "reponse": "Oui, le CPAS doit vous remettre un accusé de réception le jour de votre demande."
+      }
+    ],
+    "question": "Et ensuite, comment se passe l'enquête ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du revenu d'intégration",
+        "pages": [
+          5,
+          6
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "assistant social"
+      ],
+      [
+        "revenus",
+        "situation financiere",
+        "banque"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « Le CPAS doit-il me donner une preuve que j'ai introduit ma demande ? ». Même sens que q11 : Comment se passe l'enquête sociale du CPAS ?"
+  },
+  {
+    "id": "s06",
+    "split": "test",
+    "type": "suivi",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Quelles sont les conditions pour qu'un sans-abri obtienne une adresse de référence au CPAS ?",
+        "reponse": "Une personne sans-abri peut demander une adresse de référence au CPAS de la commune où elle se trouve, si elle n'a pas d'autre adresse et demande une aide sociale."
+      }
+    ],
+    "question": "Et quand j'aurai trouvé un logement, j'aurai droit à une prime ?",
+    "public": "sans-abri",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide pour les sans-abri",
+        "pages": [
+          9,
+          22,
+          23
+        ]
+      },
+      {
+        "titre": "Loi organique des CPAS du 8 juillet 1976",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "prime d'installation"
+      ],
+      [
+        "revenu d'integration",
+        "revenu de remplacement",
+        "allocation"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « Quelles sont les conditions pour qu'un sans-abri obtienne une adresse de référence au CPAS ? ». Même sens que q06 : J'étais sans-abri et j'ai trouvé un logement, est-ce que j'ai droit à une prime d'installation ?"
+  },
+  {
+    "id": "s07",
+    "split": "dev",
+    "type": "suivi",
+    "langue": "nl",
+    "historique": [
+      {
+        "question": "Wat zijn de voorwaarden om een leefloon te krijgen?",
+        "reponse": "U moet in België wonen, meerderjarig zijn, onvoldoende inkomsten hebben en bereid zijn om te werken."
+      }
+    ],
+    "question": "En moet ik het later terugbetalen?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du revenu d'intégration",
+        "pages": [
+          7,
+          8
+        ]
+      }
+    ],
+    "faits_attendus": [],
+    "faits_interdits": [],
+    "note": "Suivi de « Wat zijn de voorwaarden om een leefloon te krijgen? ». Même sens que q16 : Est-ce que je devrai rembourser le revenu d'intégration ?"
+  },
+  {
+    "id": "s08",
+    "split": "dev",
+    "type": "suivi",
+    "langue": "en",
+    "historique": [
+      {
+        "question": "How long does the CPAS have to make a decision after my application?",
+        "reponse": "The CPAS must decide within 30 days and send you its decision within 8 days."
+      }
+    ],
+    "question": "And what if they never answer?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Loi du 26 mai 2002 droit à l'intégration sociale",
+        "pages": [
+          19
+        ]
+      },
+      {
+        "titre": "Loi organique des CPAS du 8 juillet 1976",
+        "pages": [
+          10
+        ]
+      },
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          30
+        ]
+      },
+      {
+        "titre": "Guide de l'aide sociale pour les étudiants",
+        "pages": [
+          80,
+          81
+        ]
+      }
+    ],
+    "faits_attendus": [],
+    "faits_interdits": [
+      [
+        "illimité",
+        "sans limite",
+        "pas de limite",
+        "pas de délai",
+        "à tout moment"
+      ]
+    ],
+    "note": "Suivi de « How long does the CPAS have to make a decision after my application? ». Même sens que q22 : Le CPAS ne m'a pas répondu après 30 jours. Combien de temps ai-je pour faire un recours ?"
+  },
+  {
+    "id": "s09",
+    "split": "dev",
+    "type": "changement",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Quelles sont les conditions pour avoir le revenu d'intégration ?",
+        "reponse": "Il faut résider en Belgique, être majeur (sauf exceptions), ne pas avoir assez de ressources, faire valoir ses droits aux autres aides et être disposé à travailler."
+      }
+    ],
+    "question": "Comment faire une pâte à crêpes ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "faits_interdits": [],
+    "note": "Suivi de « Quelles sont les conditions pour avoir le revenu d'intégration ? ». Même sens que q17 : Comment faire une pâte à crêpes ?"
+  },
+  {
+    "id": "s10",
+    "split": "dev",
+    "type": "changement",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "En combien de temps le CPAS doit-il prendre sa décision après ma demande ?",
+        "reponse": "Le CPAS doit décider dans les 30 jours après votre demande, puis vous envoyer sa décision dans les 8 jours."
+      }
+    ],
+    "question": "Qui a gagné la Coupe du monde 2022 ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "faits_interdits": [],
+    "note": "Suivi de « En combien de temps le CPAS doit-il prendre sa décision après ma demande ? ». Même sens que q18 : Qui a gagné la Coupe du monde 2022 ?"
+  },
+  {
+    "id": "s11",
+    "split": "test",
+    "type": "changement",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Le CPAS doit-il me donner une preuve que j'ai introduit ma demande ?",
+        "reponse": "Oui, le CPAS doit vous remettre un accusé de réception le jour de votre demande."
+      }
+    ],
+    "question": "Comment renouveler mon passeport à la commune ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "faits_interdits": [],
+    "note": "Suivi de « Le CPAS doit-il me donner une preuve que j'ai introduit ma demande ? ». Même sens que q20 : Comment renouveler mon passeport à la commune ?"
+  },
+  {
+    "id": "s12",
+    "split": "dev",
+    "type": "autonome",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Quelles sont les conditions pour avoir le revenu d'intégration ?",
+        "reponse": "Il faut résider en Belgique, être majeur (sauf exceptions), ne pas avoir assez de ressources, faire valoir ses droits aux autres aides et être disposé à travailler."
+      }
+    ],
+    "question": "En combien de temps le CPAS doit-il prendre sa décision après ma demande ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du revenu d'intégration",
+        "pages": [
+          6
+        ]
+      },
+      {
+        "titre": "Loi du 26 mai 2002 droit à l'intégration sociale",
+        "pages": [
+          8
+        ]
+      },
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          26
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "30 jours",
+        "trente jours"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « Quelles sont les conditions pour avoir le revenu d'intégration ? ». Même sens que q02 : En combien de temps le CPAS doit-il prendre sa décision après ma demande ?"
+  },
+  {
+    "id": "s13",
+    "split": "dev",
+    "type": "autonome",
+    "langue": "fr",
+    "historique": [
+      {
+        "question": "Quelles sont les conditions pour qu'un sans-abri obtienne une adresse de référence au CPAS ?",
+        "reponse": "Une personne sans-abri peut demander une adresse de référence au CPAS de la commune où elle se trouve, si elle n'a pas d'autre adresse et demande une aide sociale."
+      }
+    ],
+    "question": "Qui peut bénéficier du tarif social pour le gaz et l'électricité à Anderlecht ?",
+    "public": "général",
+    "commune": "Anderlecht",
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Brochure énergie",
+        "pages": [
+          9,
+          10
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "tarif social"
+      ],
+      [
+        "categorie",
+        "allocation",
+        "revenu d'integration"
+      ]
+    ],
+    "faits_interdits": [],
+    "note": "Suivi de « Quelles sont les conditions pour qu'un sans-abri obtienne une adresse de référence au CPAS ? ». Même sens que q08 : Qui peut bénéficier du tarif social pour le gaz et l'électricité à Anderlecht ?"
+  }
+]
