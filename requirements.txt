@@ -11,3 +11,4 @@ python-dotenv==1.2.4
 PyYAML==6.0.3
 uvicorn==0.54.0
 langchain-ollama==1.1.0
+mistralai==3.11.0
