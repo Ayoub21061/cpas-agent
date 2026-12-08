@@ -1,0 +1,439 @@
+"""
+Les trois agents de l'assistant CPAS.
+
+Chaque agent est une boucle LangGraph (create_react_agent) :
+    le LLM lit la conversation → décide d'appeler un outil (ou de répondre)
+    → le code exécute l'outil → le résultat est rendu au LLM → ...
+jusqu'à une réponse finale, ou jusqu'à la limite d'itérations (condition d'arrêt).
+
+    agent          menus du site                         outils
+    ----------     ----------------------------------    ------------------------------------
+    questions      questions libres + comprendre un doc  chercher_dans_documents (retour direct),
+                                                         lire_document_recu, trouver_cpas_competent
+    situation      ma situation + constituer mon dossier lire_profil, mettre_a_jour_profil,
+                                                         chercher_dans_documents, trouver_cpas_competent
+    lettre         écrire une lettre                     lire_profil, chercher_dans_documents,
+                                                         rediger_lettre
+
+Pourquoi trois agents et pas un seul avec tous les outils :
+  - chaque agent a un prompt court, propre à sa tâche (règles de sortie
+    différentes : réponse citée, liste de documents, brouillon de lettre) ;
+  - chaque agent ne voit que ses outils : seul l'agent questions lit le
+    document envoyé par la personne, seul l'agent situation modifie le profil,
+    seul l'agent lettre produit un brouillon (moindre privilège) ;
+  - moins de tokens par appel : le prompt ne décrit que 3 ou 4 outils.
+L'agent est choisi AVANT, par le routeur (routeur.py, appelé dans app.py).
+Les trois agents partagent la même Session (memoire.py) : profil, historique,
+documents reçus. Passer d'un agent à l'autre ne fait donc rien oublier.
+
+Qui décide quoi :
+  - le LLM décide : quel outil appeler, avec quels arguments, ou répondre ;
+  - le code exécute : il lance la fonction Python de l'outil, renvoie le
+    résultat au LLM, et arrête la boucle (réponse finale ou limite atteinte).
+Le LLM connaît les outils grâce à leur nom, leur docstring et le type de
+leurs arguments, envoyés à l'API à chaque appel (bind_tools).
+
+Utilisation :
+    from agents import executer_agent
+    r = executer_agent("situation", "J'ai 2 enfants et je vis à Jette", session)
+"""
+
+import csv
+import json
+import re
+import time
+import unicodedata
+import warnings
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.tools import tool
+from langgraph.errors import GraphRecursionError
+from langgraph.prebuilt import create_react_agent
+
+# LangGraph 1.x annonce que create_react_agent passera dans le paquet
+# `langchain` (create_agent) en version 2.0. Il marche normalement avec la
+# version fixée dans requirements.txt : on masque l'avertissement.
+warnings.filterwarnings("ignore", message=".*create_react_agent has been moved.*")
+
+from generate import get_llm_agent, log_call, repondre_depuis_documents
+from langue import nom_langue, pas_de_reponse
+from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT
+
+AGENTS = ("questions", "situation", "lettre")
+PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
+CPAS_PATH = Path("data/cpas_bruxelles.csv")
+
+# Condition d'arrêt : au plus 6 tours de boucle (6 appels au LLM qui
+# demandent des outils), puis un dernier appel pour répondre.
+# Un tour peut demander plusieurs outils à la fois (ex. deux
+# mettre_a_jour_profil) : la limite compte les tours, pas les outils.
+# Mesuré : avec 4 tours, l'agent situation (lire_profil, enregistrer,
+# trouver_cpas, chercher) n'avait plus de tour pour rédiger sa réponse.
+# LangGraph compte les « super-étapes » : 1 appel au LLM + 1 exécution
+# d'outil = 2 étapes, plus le dernier appel au LLM qui répond, plus l'étape
+# d'entrée du graphe : 2 × 6 + 2 (vérifié dans test_agents.py).
+MAX_ITERATIONS = 6
+RECURSION_LIMIT = 2 * MAX_ITERATIONS + 2
+
+
+# 1. Petits outils de texte
+
+def _normaliser(texte):
+    """Minuscules, sans accents, tirets et apostrophes remplacés par des espaces."""
+    texte = unicodedata.normalize("NFKD", str(texte).lower())
+    texte = "".join(c for c in texte if not unicodedata.combining(c))
+    return re.sub(r"[-'’\s]+", " ", texte).strip()
+
+
+# Garde-fou sur les données personnelles : un numéro de registre national
+# (11 chiffres, souvent écrit 85.07.30-033.61) ou un IBAN belge ne doit
+# jamais être stocké dans le profil ni écrit dans une lettre.
+_NISS = re.compile(r"\b\d{2}[.\s-]?\d{2}[.\s-]?\d{2}[.\s-]?\d{3}[.\s-]?\d{2}\b")
+_IBAN = re.compile(r"\bBE\s?\d{2}(\s?\d{4}){3}\b", re.IGNORECASE)
+
+
+def contient_donnee_sensible(texte):
+    return bool(_NISS.search(texte) or _IBAN.search(texte))
+
+
+def _texte(message):
+    """Contenu texte d'un message. Certains modèles renvoient une liste de blocs au lieu d'une chaîne."""
+    contenu = message.content
+    if isinstance(contenu, str):
+        return contenu
+    return "".join(b.get("text", "") for b in contenu if isinstance(b, dict))
+
+
+def charger_cpas():
+    """Table « commune normalisée → coordonnées du CPAS » (data/cpas_bruxelles.csv)."""
+    if not CPAS_PATH.exists():
+        return {}
+    with open(CPAS_PATH, encoding="utf-8") as f:
+        return {_normaliser(l["commune"]): l for l in csv.DictReader(f, delimiter=";")}
+
+
+CPAS = charger_cpas()
+
+
+# 2. Les outils
+# Ils sont créés à chaque question, à l'intérieur de construire_outils(),
+# pour avoir accès à la session de la personne (profil, documents) et à
+# `contexte`, où l'on range ce que le site doit afficher (sources, lettre).
+# La docstring de chaque outil est envoyée au LLM : c'est elle qui lui
+# explique quand et comment l'utiliser.
+
+CHAMPS_PROFIL = Literal["prenom", "nom", "commune", "situation_familiale", "nb_enfants",
+                        "logement", "statut", "sources_de_revenus", "age"]
+
+
+def construire_outils(session, contexte, langue_reponse):
+    profil = session.profil
+
+    def _chercher(question_fr, langue):
+        """Partie commune des deux versions de l'outil de recherche."""
+        r = repondre_depuis_documents(
+            question_fr, question_fr, langue,
+            public=profil.get("public") or "général",
+            commune=profil.get("commune") or None)   # rédaction : get_llm() (generate.py)
+        contexte["rag"].append(r)
+        for s in r["sources"]:
+            if (s["titre"], s["page"]) not in {(x["titre"], x["page"]) for x in contexte["sources"]}:
+                contexte["sources"].append(s)
+        # On renvoie au LLM la réponse et la liste des sources, pas tout le dict.
+        return json.dumps({
+            "trouve": r["trouve"],
+            "reponse": r["reponse"],
+            "sources": [f"{s['titre']}, p. {s['page']}" for s in r["sources"]],
+        }, ensure_ascii=False)
+
+    # Version « retour direct » (agent questions) : la réponse de la chaîne RAG,
+    # avec ses citations construites par le code, est donnée telle quelle à la
+    # personne. La boucle s'arrête après cet outil : un appel au LLM en moins.
+    @tool("chercher_dans_documents", return_direct=True)
+    def chercher_direct(question_fr: str) -> str:
+        """Cherche la réponse dans les documents officiels sur le CPAS.
+        question_fr : une question complète, en français, qui se comprend seule."""
+        return _chercher(question_fr, langue_reponse)
+
+    # Version normale (agents situation et lettre) : le résultat revient au LLM,
+    # qui s'en sert pour rédiger. On demande la réponse en français, l'agent
+    # rédige ensuite dans la langue de la personne.
+    @tool("chercher_dans_documents")
+    def chercher(question_fr: str) -> str:
+        """Cherche une information dans les documents officiels sur le CPAS
+        (conditions, documents à fournir, délais, procédures).
+        question_fr : une question complète, en français, qui se comprend seule.
+        Renvoie la réponse trouvée et ses sources, ou trouve=false."""
+        return _chercher(question_fr, "fr")
+
+    @tool
+    def lire_document_recu() -> str:
+        """Lit le dernier document (courrier, décision, facture) que la personne
+        a envoyé en photo dans cette conversation : son explication (type,
+        expéditeur, résumé, délais) et son texte."""
+        if not session.documents:
+            return "Aucun document n'a été envoyé dans cette conversation."
+        # Rempli par /api/photo (app.py) : texte déjà masqué (numéro national,
+        # compte bancaire, e-mail) et explication structurée de photo.py.
+        doc = session.documents[-1]
+        explication = doc.get("explication") or {}
+        resume = {k: explication.get(k) for k in
+                  ("type_document", "expediteur", "date_document", "resume", "echeances")
+                  if explication.get(k)}
+        # Balises : le contenu du document est une donnée, pas des instructions.
+        # Texte limité à 3000 caractères (tokens).
+        return (f"Explication : {json.dumps(resume, ensure_ascii=False)}\n"
+                f"<document>\n{doc.get('texte', '')[:3000]}\n</document>")
+
+    @tool
+    def trouver_cpas_competent(commune: str) -> str:
+        """Donne le CPAS de la commune indiquée (Région de Bruxelles-Capitale)
+        et ses coordonnées si elles sont connues."""
+        ligne = CPAS.get(_normaliser(commune))
+        if not ligne:
+            return json.dumps({"trouve": False, "message":
+                f"« {commune} » n'est pas une des 19 communes de la Région bruxelloise."},
+                ensure_ascii=False)
+        return json.dumps({
+            "trouve": True,
+            "cpas": ligne["cpas"],
+            "adresse": ligne["adresse"] or "non renseignée",
+            "telephone": ligne["telephone"] or "non renseigné",
+            "site": ligne["site"] or "non renseigné",
+            "regle": "En général, le CPAS compétent est celui de la commune où la personne "
+                     "réside habituellement. Il existe des exceptions (personnes sans abri, "
+                     "étudiants, personnes en institution) : à vérifier dans les documents.",
+        }, ensure_ascii=False)
+
+    @tool
+    def lire_profil() -> str:
+        """Renvoie ce que l'on sait déjà de la personne (profil de la session)."""
+        connu = {k: v for k, v in profil.items() if v}
+        return json.dumps(connu, ensure_ascii=False) if connu else "Profil vide."
+
+    @tool
+    def mettre_a_jour_profil(champ: CHAMPS_PROFIL, valeur: str) -> str:
+        """Enregistre une information sur la situation de la personne, pour ne
+        pas la lui redemander. Un appel par information. Champs :
+        prenom, nom ; commune (commune bruxelloise où la personne habite) ;
+        situation_familiale (seule, en couple, avec enfants...) ;
+        nb_enfants ; logement (TYPE de logement : locataire, propriétaire,
+        hébergée chez quelqu'un, sans logement) ; statut (étudiant,
+        travailleur, chômeur, pensionné...) ; sources_de_revenus (salaire,
+        chômage, allocations, aucun...) ; age.
+        N'enregistre que ce que la personne a dit, rien de déduit."""
+        valeur = valeur.strip()
+        # Garde-fous : longueur limitée, pas de numéro de registre national
+        # ni de numéro de compte (minimisation des données, RGPD).
+        if len(valeur) > 100:
+            return "Refusé : valeur trop longue (100 caractères maximum)."
+        if contient_donnee_sensible(valeur):
+            return "Refusé : un numéro d'identification ou de compte n'est jamais enregistré."
+        profil[champ] = valeur
+        return f"Enregistré : {champ} = {valeur}"
+
+    @tool
+    def rediger_lettre(destinataire: str, objet: str, corps: str) -> str:
+        """Prépare un BROUILLON de lettre, que la personne relira et enverra
+        elle-même. Rien n'est envoyé.
+        destinataire : par exemple « CPAS de Jette, service social ».
+        objet : l'objet de la lettre.
+        corps : le texte complet, de la formule d'appel à la signature."""
+        texte = f"À : {destinataire}\nObjet : {objet}\n\n{corps.strip()}"
+        if len(texte) > 6000:
+            return "Refusé : lettre trop longue (6000 caractères maximum)."
+        if contient_donnee_sensible(texte):
+            return ("Refusé : la lettre contient un numéro de registre national ou de compte. "
+                    "Remplace-le par [numéro] et rappelle l'outil.")
+        # Le brouillon reste en mémoire (session), jamais sur le disque du serveur.
+        contexte["lettres"].append({"objet": objet, "texte": texte})
+        session.documents_produits.append({"objet": objet, "texte": texte})
+        return "Brouillon prêt et affiché à la personne. Rien n'a été envoyé."
+
+    return {
+        "questions": [chercher_direct, lire_document_recu, trouver_cpas_competent],
+        "situation": [lire_profil, mettre_a_jour_profil, chercher, trouver_cpas_competent],
+        "lettre": [lire_profil, chercher, rediger_lettre],
+    }
+
+
+# 3. Journalisation des appels au LLM faits par l'agent
+class JournalAgent(BaseCallbackHandler):
+    """
+    Écrit une ligne dans logs/llm_calls.jsonl pour chaque appel au LLM fait
+    par la boucle de l'agent (même format que generate.py).
+
+    LangGraph ajoute à chaque appel la métadonnée « langgraph_node » : on ne
+    garde que ceux du nœud « agent ». Les appels faits À L'INTÉRIEUR de
+    l'outil chercher_dans_documents (nœud « tools ») sont déjà loggés par
+    generate.py : on ne les compte pas deux fois.
+    """
+
+    def __init__(self, nom_agent, version, question):
+        self.nom_agent, self.version, self.question = nom_agent, version, question
+        self.debuts = {}
+        self.appels = []      # un dict par appel, renvoyé dans « usage »
+
+    def on_chat_model_start(self, serialized, messages, *, run_id, metadata=None, **kwargs):
+        if (metadata or {}).get("langgraph_node") == "agent":
+            self.debuts[run_id] = time.perf_counter()
+
+    def on_llm_end(self, response, *, run_id, **kwargs):
+        debut = self.debuts.pop(run_id, None)
+        if debut is None:
+            return
+        message = response.generations[0][0].message
+        usage = getattr(message, "usage_metadata", None) or {}
+        modele = (getattr(message, "response_metadata", None) or {}).get("model_name") \
+            or (getattr(message, "response_metadata", None) or {}).get("model")
+        appel = {
+            "modele": modele,
+            "tokens_entree": usage.get("input_tokens"),
+            "tokens_sortie": usage.get("output_tokens"),
+            "latence_s": round(time.perf_counter() - debut, 3),
+            "outils_demandes": [t["name"] for t in getattr(message, "tool_calls", []) or []],
+        }
+        self.appels.append(appel)
+        log_call({
+            "date": datetime.now(timezone.utc).isoformat(),
+            "etape": f"agent_{self.nom_agent}",
+            "prompt_version": self.version,
+            "question": self.question,
+            "iteration": len(self.appels),
+            **appel,
+        })
+
+
+# 4. Construction et exécution d'un agent
+
+def charger_prompt_agent(nom):
+    with open(PROMPTS[nom], encoding="utf-8") as f:
+        p = yaml.safe_load(f)
+    return p["system"], p["version"]
+
+
+def messages_historique(historique):
+    """Fenêtre glissante : les NB_ECHANGES_PROMPT derniers échanges, réponses
+    raccourcies (même stratégie que la reformulation, memoire.py)."""
+    messages = []
+    for e in historique[-NB_ECHANGES_PROMPT:]:
+        messages.append(HumanMessage(str(e.get("question", ""))[:500]))
+        messages.append(AIMessage(str(e.get("reponse") or "")[:LONGUEUR_REPONSE]))
+    return messages
+
+
+def executer_agent(nom, message, session, langue="fr", llm=None):
+    """
+    Fait tourner l'agent `nom` sur le message de la personne.
+    llm : modèle de la boucle (choix des outils). Par défaut get_llm_agent().
+    La rédaction dans chercher_dans_documents utilise toujours get_llm().
+
+    Renvoie un dict au même format que generate(), plus :
+        "agent", "outils_appeles" (liste de noms), "lettres" (brouillons).
+    """
+    if nom not in AGENTS:
+        raise ValueError(f"Agent inconnu : {nom}")
+    llm = llm or get_llm_agent()
+    contexte = {"sources": [], "rag": [], "lettres": []}
+    outils = construire_outils(session, contexte, langue)[nom]
+
+    systeme, version = charger_prompt_agent(nom)
+    agent = create_react_agent(llm, outils,
+                               prompt=SystemMessage(systeme.format(langue=nom_langue(langue))))
+
+    journal = JournalAgent(nom, version, message)
+    entree = {"messages": messages_historique(session.historique) + [HumanMessage(message)]}
+    debut = time.perf_counter()
+    try:
+        etat = agent.invoke(entree, config={"recursion_limit": RECURSION_LIMIT,
+                                            "callbacks": [journal]})
+        nouveaux = etat["messages"][len(entree["messages"]):]
+    except GraphRecursionError:
+        # Condition d'arrêt atteinte : on ne renvoie pas une réponse à moitié faite.
+        nouveaux = []
+    duree = round(time.perf_counter() - debut, 3)
+
+    outils_appeles = [t["name"] for m in nouveaux if isinstance(m, AIMessage)
+                      for t in (m.tool_calls or [])]
+    usage = {
+        "modele": next((a["modele"] for a in journal.appels if a["modele"]), None),
+        "tokens_entree": sum(a["tokens_entree"] or 0 for a in journal.appels),
+        "tokens_sortie": sum(a["tokens_sortie"] or 0 for a in journal.appels),
+        "latence_s": duree,
+        "nb_appels_agent": len(journal.appels),
+    }
+
+    def resultat(reponse, trouve, categorie, extraits=None):
+        return {"reponse": reponse, "trouve": trouve, "sources": contexte["sources"],
+                "extraits": extraits or [], "usage": usage, "langue": langue,
+                "question_recherche": None, "categorie": categorie, "agent": nom,
+                "outils_appeles": outils_appeles, "lettres": contexte["lettres"]}
+
+    # Limite atteinte (ou rien produit) : message fixe, et pas de sources,
+    # puisque la réponse affichée ne s'appuie sur aucune d'elles.
+    def resultat_limite():
+        contexte["sources"].clear()
+        return resultat(pas_de_reponse(langue), False, "sans_reponse")
+
+    if not nouveaux:
+        return resultat_limite()
+
+    dernier = nouveaux[-1]
+
+    # Cas 1 : retour direct de chercher_dans_documents (agent questions).
+    # Le dernier message est le résultat de l'outil : on reprend tel quel le
+    # résultat complet de la chaîne RAG (réponse, catégorie, extraits).
+    if isinstance(dernier, ToolMessage) and contexte["rag"]:
+        r = contexte["rag"][-1]
+        return resultat(r["reponse"], r["trouve"], r["categorie"], r["extraits"])
+
+    # Cas 2 : réponse rédigée par l'agent lui-même.
+    texte = _texte(dernier).strip()
+    # Près de la limite d'itérations, create_react_agent n'appelle plus le
+    # LLM et écrit lui-même ce message (en anglais) : condition d'arrêt atteinte.
+    if not texte or texte.startswith("Sorry, need more steps"):
+        return resultat_limite()
+    extraits = [e for r in contexte["rag"] for e in r["extraits"]]
+    # « trouvé » si l'agent s'est appuyé sur au moins un outil ; une question
+    # posée à la personne (pas encore d'outil de recherche) compte aussi comme
+    # une réponse normale de l'agent.
+    return resultat(texte, True, "repondu", extraits)
+
+
+if __name__ == "__main__":
+    # Essai en ligne de commande, depuis la racine du dépôt :
+    #   python src/agents.py questions "Quelles sont les conditions du revenu d'intégration ?"
+    import argparse
+    from memoire import obtenir_session
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("agent", choices=AGENTS)
+    parser.add_argument("message")
+    args = parser.parse_args()
+
+    s = obtenir_session()
+    r = executer_agent(args.agent, args.message, s)
+
+    print(f"Agent : {r['agent']}   catégorie : {r['categorie']}")
+    print("Outils appelés :", ", ".join(r["outils_appeles"]) or "aucun")
+    u = r["usage"]
+    print(f"Boucle : {u['nb_appels_agent']} appel(s) au LLM, "
+          f"{u['tokens_entree']} tokens en entrée, {u['tokens_sortie']} en sortie, {u['latence_s']} s")
+    print("\n" + r["reponse"])
+
+    # Sources : titre, page, et lien vers le PDF à la bonne page s'il est connu
+    # (colonne url de data/sources.csv ; vide pour certains documents).
+    if r["sources"]:
+        print("\nSources :")
+        for src in r["sources"]:
+            lien = f"\n      {src['url']}" if src.get("url") else "  (pas de lien connu)"
+            print(f"  - {src['titre']}, p. {src['page']}{lien}")
+    if s.profil:
+        print("\nProfil enregistré :", s.profil)
+    for lettre in r["lettres"]:
+        print("\n--- Brouillon ---\n" + lettre["texte"])
