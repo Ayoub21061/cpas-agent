@@ -206,13 +206,13 @@ if __name__ == "__main__":
             par_langue[code] = {c: r[c] for c in ("hit_at_k", "exactitude_decision",
                                                   "refus_a_tort", "langue_correcte")}
         resume["par_langue"] = par_langue
-        resume.update({"benchmark": args.benchmark.name,
-                   "split": args.split, "k": args.k,
-                   # nom réel du modèle (renvoyé par generate), sinon celui du .env
-                   "modele": next((l["usage"]["modele"] for l in lignes if l["usage"]),
-                                  os.getenv("LLM_MODEL", "ministral-3b-latest")),
-                   "date": datetime.now().isoformat(timespec="minutes"),
-                   "modele_traduction": os.getenv("TRADUCTION_MODEL") or "même modèle"})
+    resume.update({"benchmark": args.benchmark.name,
+                "split": args.split, "k": args.k,
+                # nom réel du modèle (renvoyé par generate), sinon celui du .env
+                "modele": next((l["usage"]["modele"] for l in lignes if l["usage"]),
+                                os.getenv("LLM_MODEL", "ministral-3b-latest")),
+                "date": datetime.now().isoformat(timespec="minutes"),
+                "modele_traduction": os.getenv("TRADUCTION_MODEL") or "même modèle"})
     # Résumé par type, seulement si les questions ont un champ "type" (benchmark de suivi)
     types = [l["type"] for l in lignes if l.get("type")]
     if types:
