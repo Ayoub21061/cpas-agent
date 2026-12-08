@@ -27,8 +27,11 @@ class Session:
     profil: dict = field(default_factory=dict)       # public, commune...
     etape: str | None = None                         # pour l'agent situation, plus tard
     documents: list = field(default_factory=list)    # résumés des documents lus
+    documents_produits: list = field(default_factory=list)  # brouillons de lettres (agent lettre)
+    agent: str | None = None                         # dernier agent utilisé (menu du site)
     historique: list = field(default_factory=list)   # [{"question", "reponse"}]
     derniere_activite: float = field(default_factory=time.time)
+
 
     def ajouter_echange(self, question, reponse):
         self.historique.append({"question": question, "reponse": reponse or ""})
