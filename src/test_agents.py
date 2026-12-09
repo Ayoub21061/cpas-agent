@@ -137,6 +137,20 @@ def test_routeur_json_invalide_garde_agent_actuel():
     assert routeur.router("2", "situation", llm=llm) == "situation"
 
 
+def test_routeur_reponse_courte_sans_llm():
+    """« Jette » après une question de l'assistant : agent actuel, sans appel au LLM."""
+    llm = faux_llm()     # aucun message prévu : un appel au LLM ferait échouer le test
+    assert routeur.router("Jette", "situation", "Dans quelle commune habitez-vous ?", llm=llm) == "situation"
+    assert routeur.router("Sam Dupont", "lettre", "Quel nom dois-je mettre ?", llm=llm) == "lettre"
+
+
+def test_routeur_message_long_passe_par_le_llm():
+    """Après une question, un message long (nouvelle demande) va quand même au LLM."""
+    llm = faux_llm(classement("lettre"))
+    assert routeur.router("En fait je voudrais plutôt que tu m'écrives une lettre", "situation",
+                          "Combien d'enfants avez-vous ?", llm=llm) == "lettre"
+
+
 if __name__ == "__main__":
     for nom, f in list(globals().items()):
         if nom.startswith("test_") and callable(f):
