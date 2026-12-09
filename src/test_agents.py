@@ -1,0 +1,144 @@
+"""
+Test du routeur et des trois agents SANS clé API et sans index : un faux LLM joue un
+scénario écrit à l'avance (quels outils il appelle, puis sa réponse), et la
+recherche dans les documents est remplacée par une fausse fonction.
+
+Ce test vérifie la tuyauterie (boucle, outils, garde-fous, format de sortie),
+pas la qualité des réponses : celle-ci se mesure avec evaluate.py.
+
+Lancement, depuis la racine du dépôt :
+    python src/test_agents.py
+"""
+
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+
+import tempfile
+from pathlib import Path
+
+import agents
+import generate
+import routeur
+from memoire import obtenir_session
+
+# Les logs du test vont dans un fichier temporaire, pas dans logs/llm_calls.jsonl
+# (sinon les mesures d'impact compteraient des appels qui n'ont pas eu lieu).
+generate.LOG_PATH = Path(tempfile.mkdtemp()) / "llm_calls_test.jsonl"
+
+
+class FauxLLM(GenericFakeChatModel):
+    """Faux modèle de chat : renvoie les messages de la liste, dans l'ordre.
+    bind_tools ne fait rien (le scénario contient déjà les appels d'outils)."""
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+
+def faux_llm(*messages):
+    return FauxLLM(messages=iter(messages))
+
+
+def appel(nom, **arguments):
+    """Message du LLM qui demande l'outil `nom` avec ces arguments."""
+    return AIMessage(content="", tool_calls=[{"name": nom, "args": arguments, "id": f"id_{nom}"}])
+
+
+def fausse_recherche(question_recherche, question_reponse, langue, **kwargs):
+    """Remplace la chaîne RAG : réponse fixe avec une source."""
+    return {"reponse": f"Réponse sur : {question_recherche}", "trouve": True,
+            "categorie": "repondu", "langue": langue, "usage": None,
+            "question_recherche": question_recherche,
+            "extraits": [{"titre": "Guide du revenu d'intégration", "page": 4, "distance": 0.25}],
+            "sources": [{"titre": "Guide du revenu d'intégration", "page": 4, "date": "2024",
+                         "editeur": "SPP IS", "extrait": "...", "url": ""}]}
+
+
+agents.repondre_depuis_documents = fausse_recherche
+
+
+def test_questions_retour_direct():
+    """L'agent questions appelle la recherche : sa réponse est rendue telle quelle."""
+    s = obtenir_session()
+    llm = faux_llm(appel("chercher_dans_documents",
+                         question_fr="Quelles sont les conditions du revenu d'intégration ?"))
+    r = agents.executer_agent("questions", "conditions RI ?", s, llm=llm)
+    assert r["outils_appeles"] == ["chercher_dans_documents"], r["outils_appeles"]
+    assert r["reponse"].startswith("Réponse sur : Quelles sont les conditions"), r["reponse"]
+    assert r["trouve"] and r["categorie"] == "repondu" and len(r["sources"]) == 1
+    assert r["usage"]["nb_appels_agent"] == 1     # retour direct : pas de 2e appel
+
+
+def test_questions_document_puis_recherche():
+    """Document reçu : l'agent le lit, puis cherche."""
+    s = obtenir_session()
+    s.documents.append({"texte": "Décision du CPAS : refus du revenu d'intégration."})
+    llm = faux_llm(appel("lire_document_recu"),
+                   appel("chercher_dans_documents", question_fr="Comment contester un refus ?"))
+    r = agents.executer_agent("questions", "Je ne comprends pas ce courrier", s, llm=llm)
+    assert r["outils_appeles"] == ["lire_document_recu", "chercher_dans_documents"]
+    assert r["trouve"]
+
+
+def test_situation_profil_et_garde_fou():
+    """L'agent situation enregistre la commune, refuse un numéro de registre national."""
+    s = obtenir_session()
+    llm = faux_llm(appel("lire_profil"),
+                   appel("mettre_a_jour_profil", champ="commune", valeur="Jette"),
+                   appel("mettre_a_jour_profil", champ="age", valeur="85.07.30-033.61"),
+                   appel("trouver_cpas_competent", commune="jette"),
+                   AIMessage(content="Vous pourriez avoir droit au revenu d'intégration."))
+    r = agents.executer_agent("situation", "J'habite à Jette", s, llm=llm)
+    assert s.profil.get("commune") == "Jette"
+    assert "age" not in s.profil, "le numéro de registre national a été enregistré"
+    assert r["reponse"].startswith("Vous pourriez"), r["reponse"]
+
+
+def test_lettre_brouillon():
+    """L'agent lettre produit un brouillon, gardé en mémoire et renvoyé au site."""
+    s = obtenir_session()
+    s.profil.update({"prenom": "Sam", "nom": "Dupont"})
+    llm = faux_llm(appel("lire_profil"),
+                   appel("rediger_lettre", destinataire="CPAS de Jette", objet="Demande de rendez-vous",
+                         corps="Madame, Monsieur,\nJe souhaite un rendez-vous.\nSam Dupont"),
+                   AIMessage(content="Voici votre brouillon. Vérifiez la date."))
+    r = agents.executer_agent("lettre", "Une lettre pour un rendez-vous", s, llm=llm)
+    assert len(r["lettres"]) == 1 and "Objet : Demande de rendez-vous" in r["lettres"][0]["texte"]
+    assert s.documents_produits
+
+
+def test_condition_arret():
+    """Un LLM qui appelle des outils sans fin est arrêté par la limite d'itérations."""
+    s = obtenir_session()
+    llm = faux_llm(*[appel("lire_profil") for _ in range(20)])
+    r = agents.executer_agent("situation", "boucle", s, llm=llm)
+    assert r["categorie"] == "sans_reponse" and not r["trouve"]
+
+
+def classement(classe):
+    """Réponse du faux LLM au routeur : la sortie structurée ClassementMessage
+    arrive sous forme d'appel d'outil, comme avec un vrai modèle Mistral."""
+    return appel("ClassementMessage", classe=classe, raison="test")
+
+
+def test_routeur_change_d_agent():
+    """Demande de lettre dans le menu situation → agent lettre."""
+    llm = faux_llm(classement("lettre"))
+    assert routeur.router("Tu peux m'écrire une lettre ?", "situation", llm=llm) == "lettre"
+
+
+def test_routeur_hors_sujet():
+    llm = faux_llm(classement("hors_sujet"))
+    assert routeur.router("Qui a gagné le Ballon d'or ?", "questions", llm=llm) == "hors_sujet"
+
+
+def test_routeur_json_invalide_garde_agent_actuel():
+    """Le modèle répond du texte au lieu du JSON : on garde l'agent actuel."""
+    llm = faux_llm(AIMessage(content="Je pense que c'est une lettre."))
+    assert routeur.router("2", "situation", llm=llm) == "situation"
+
+
+if __name__ == "__main__":
+    for nom, f in list(globals().items()):
+        if nom.startswith("test_") and callable(f):
+            f()
+            print("ok ", nom)

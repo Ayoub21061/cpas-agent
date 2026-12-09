@@ -170,6 +170,28 @@
   .exemples button:hover { border-color: var(--bic); }
   .compteur { color: var(--gris); font-size: var(--t-petit); margin: 0.5rem 0 0; }
 
+  /* Choix de l'agent (menus) */
+  .agents { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .agents button {
+    font: inherit; font-size: var(--t-petit); font-weight: 700; cursor: pointer;
+    background: none; color: var(--encre); border: 1px solid var(--trait); border-radius: 8px;
+    padding: 0.55rem 0.9rem; text-align: left;
+  }
+  .agents button span { display: block; font-weight: 400; color: var(--gris); }
+  .agents button[aria-checked="true"] { border-color: var(--bic); box-shadow: inset 0 0 0 1px var(--bic); color: var(--bic); }
+  .lettre { margin-top: 1rem; border: 1px solid var(--trait); border-radius: 8px; background: white; padding: 1rem; }
+  .lettre h3 { font-size: var(--t-corps); margin: 0 0 0.5rem; }
+  .lettre pre { white-space: pre-wrap; font: inherit; font-size: var(--t-petit); margin: 0 0 0.75rem; }
+  .lettre .aide { color: var(--gris); font-size: var(--t-petit); margin: 0 0 0.75rem; }
+
+  /* Photo d'un document */
+  .fichier { position: relative; overflow: hidden; }
+  .fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .document dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0.5rem 0; font-size: var(--t-petit); }
+  .document dt { color: var(--gris); }
+  .document dd { margin: 0; }
+  .document ul { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; }
+
   /* Vue projet */
   .projet { max-width: 900px; margin: 0 auto; padding: 3rem 2rem 4rem; }
   .projet > section { margin-bottom: 3.5rem; }
@@ -252,9 +274,15 @@
   </aside>
 
   <div class="principal">
+    <!-- Choix de l'agent : chaque bouton envoie les messages à un agent différent (agents.py) -->
+    <div class="agents" id="agents" role="radiogroup" aria-label="Que voulez-vous faire ?">
+      <button type="button" role="radio" data-agent="questions" aria-checked="true">Poser une question<span>ou comprendre un courrier</span></button>
+      <button type="button" role="radio" data-agent="situation" aria-checked="false">Ma situation<span>aides possibles et dossier</span></button>
+      <button type="button" role="radio" data-agent="lettre" aria-checked="false">Écrire une lettre<span>brouillon à relire</span></button>
+    </div>
     <div class="accueil" id="accueil">
-      <h1>Posez votre question sur le CPAS</h1>
-      <p>L'agent cherche la réponse dans des documents officiels sur le CPAS et vous indique d'où vient chaque information. S'il ne trouve pas, il vous le dit.</p>
+      <h1 id="accueil-titre">Posez votre question sur le CPAS</h1>
+      <p id="accueil-texte">L'agent cherche la réponse dans des documents officiels sur le CPAS et vous indique d'où vient chaque information. S'il ne trouve pas, il vous le dit.</p>
     </div>
 
     <div class="fil" id="fil" aria-live="polite"></div>
@@ -264,6 +292,9 @@
       <div class="saisie">
         <textarea id="question" rows="1" placeholder="Écrivez votre question ici" maxlength="500"></textarea>
         <button class="bouton" type="submit" id="envoyer">Envoyer</button>
+        <label class="bouton secondaire fichier" title="Envoyer la photo d'un courrier reçu">Photo
+          <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,application/pdf">
+        </label>
         <button class="bouton secondaire" type="button" id="nouvelle">Nouvelle conversation</button>
       </div>
     </form>
@@ -333,14 +364,43 @@
 </main>
 
 <script>
-const EXEMPLES = [
-  "Quelles sont les conditions pour avoir le revenu d'intégration ?",
-  "En combien de temps le CPAS doit-il prendre sa décision ?",
-  "Je ne suis pas d'accord avec la décision du CPAS, que faire ?",
-  "Je suis sans abri, comment avoir une adresse de référence ?",
-  "Je n'arrive plus à payer ma facture d'énergie",
-  "Est-ce que je devrai rembourser le revenu d'intégration ?",
-];
+// Textes et exemples de chaque agent (menu du haut)
+const AGENTS = {
+  questions: {
+    titre: "Posez votre question sur le CPAS",
+    texte: "L'agent cherche la réponse dans des documents officiels sur le CPAS et vous indique d'où vient chaque information. S'il ne trouve pas, il vous le dit.",
+    placeholder: "Écrivez votre question ici",
+    exemples: [
+      "Quelles sont les conditions pour avoir le revenu d'intégration ?",
+      "En combien de temps le CPAS doit-il prendre sa décision ?",
+      "Je ne suis pas d'accord avec la décision du CPAS, que faire ?",
+      "Je suis sans abri, comment avoir une adresse de référence ?",
+      "Je n'arrive plus à payer ma facture d'énergie",
+      "Est-ce que je devrai rembourser le revenu d'intégration ?",
+    ],
+  },
+  situation: {
+    titre: "Décrivez votre situation",
+    texte: "L'agent vous pose quelques questions, puis vous indique les aides du CPAS qui pourraient vous concerner et les documents à préparer. Il ne vous demandera jamais de numéro de registre national ni de numéro de compte.",
+    placeholder: "Décrivez votre situation",
+    exemples: [
+      "Je vis seule avec deux enfants et je viens de perdre mon travail",
+      "Quels documents dois-je préparer pour demander le revenu d'intégration ?",
+      "Je suis étudiant et mes parents ne peuvent plus m'aider",
+    ],
+  },
+  lettre: {
+    titre: "Préparez une lettre pour le CPAS",
+    texte: "L'agent rédige un brouillon que vous relisez, complétez et envoyez vous-même. Rien n'est envoyé à votre place.",
+    placeholder: "Quelle lettre voulez-vous écrire ?",
+    exemples: [
+      "Une lettre pour demander un rendez-vous avec une assistante sociale",
+      "Je veux contester la décision du CPAS qui refuse mon aide",
+      "Une lettre pour demander une aide pour ma facture d'énergie",
+    ],
+  },
+};
+let agentCourant = "questions";
 
 const $ = (id) => document.getElementById(id);
 const fil = $("fil");
@@ -379,14 +439,37 @@ function afficherVue(nom) {
 $("tab-demo").addEventListener("click", () => afficherVue("demo"));
 $("tab-projet").addEventListener("click", () => afficherVue("projet"));
 
-// Exemples de questions
-for (const q of EXEMPLES) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = q;
-  b.addEventListener("click", () => { champ.value = q; poser(); });
-  $("exemples").appendChild(b);
+// Exemples de questions, propres à l'agent choisi
+function afficherExemples() {
+  $("exemples").innerHTML = "";
+  for (const q of AGENTS[agentCourant].exemples) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = q;
+    b.addEventListener("click", () => { champ.value = q; poser(); });
+    $("exemples").appendChild(b);
+  }
 }
+
+// Choix de l'agent. La conversation (session) est gardée : les trois agents
+// partagent la même mémoire, on peut passer de l'un à l'autre.
+function choisirAgent(nom, focus = true) {
+  agentCourant = nom;
+  document.querySelectorAll("#agents button").forEach((b) =>
+    b.setAttribute("aria-checked", String(b.dataset.agent === nom)));
+  const a = AGENTS[nom];
+  $("accueil-titre").textContent = a.titre;
+  $("accueil-texte").textContent = a.texte;
+  champ.placeholder = a.placeholder;
+  afficherExemples();
+  if (focus) champ.focus();
+}
+
+// Nom affiché de chaque agent (pour signaler un changement fait par le routeur)
+const NOMS_AGENTS = { questions: "Poser une question", situation: "Ma situation", lettre: "Écrire une lettre" };
+document.querySelectorAll("#agents button").forEach((b) =>
+  b.addEventListener("click", () => choisirAgent(b.dataset.agent)));
+afficherExemples();
 
 // Zone de saisie qui grandit avec le texte ; Entrée envoie, Maj+Entrée va à la ligne
 champ.addEventListener("input", () => { champ.style.height = "auto"; champ.style.height = champ.scrollHeight + "px"; });
@@ -419,10 +502,23 @@ function blocTechnique(r) {
   return `<div class="technique" ${$("technique").checked ? "" : "hidden"}>
     <table><thead><tr><th scope="col">#</th><th scope="col">Passage retrouvé</th><th scope="col">Distance</th></tr></thead>
     <tbody>${lignes || '<tr><td colspan="3">Aucun passage</td></tr>'}</tbody></table>
-    <p>${cout} Seuil de pertinence : 0,45 (plus la distance est petite, plus le passage est proche).</p>
+    <p>${r.agent ? `Agent ${echapper(r.agent)}, outils appelés : ${echapper((r.outils_appeles || []).join(", ") || "aucun")}. ` : ""}${cout} Seuil de pertinence : 0,45 (plus la distance est petite, plus le passage est proche).</p>
   </div>`;
 }
 
+
+// Brouillon de lettre (agent lettre) : affiché, avec un bouton qui le
+// télécharge en .txt. Le fichier est créé dans le navigateur (Blob) : le
+// serveur ne garde aucune lettre sur son disque.
+function blocLettre(l) {
+  const lien = URL.createObjectURL(new Blob([l.texte], { type: "text/plain;charset=utf-8" }));
+  return `<div class="lettre">
+    <h3>Brouillon : ${echapper(l.objet)}</h3>
+    <p class="aide">Relisez et complétez les parties entre crochets avant d'envoyer la lettre vous-même.</p>
+    <pre>${echapper(l.texte)}</pre>
+    <a class="bouton" href="${lien}" download="lettre-cpas.txt">Télécharger le brouillon</a>
+  </div>`;
+}
 
 function blocSources(sources) {
   const items = sources.map((s) => {
@@ -576,29 +672,37 @@ async function poser() {
   ajouter(`<div class="question-utilisateur" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
   champ.value = ""; champ.style.height = "auto";
   bouton.disabled = true; bouton.textContent = "Recherche…";
-  const attente = ajouter(`<div class="attente">L'agent cherche dans les documents<span class="ligne"></span></div>`);
+  const attente = ajouter(`<div class="attente">L'agent travaille<span class="ligne"></span></div>`);
   attente.scrollIntoView({ behavior: "smooth", block: "end" });
 
   try {
     const rep = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, ...profil, session_id: sessionId }),
+      body: JSON.stringify({ question, ...profil, session_id: sessionId, agent: agentCourant }),
     });
     const r = await rep.json();
     attente.remove();
     if (r.session_id) sessionId = r.session_id;
 
+    // Le routeur a choisi un autre agent que le menu (ex. demande de lettre
+    // dans « Ma situation ») : on le signale et on met le menu à jour.
+    if (r.agent && r.agent !== agentCourant) {
+      ajouter(`<p class="compteur">Demande transmise à l'agent « ${echapper(NOMS_AGENTS[r.agent])} ».</p>`);
+      choisirAgent(r.agent, false);
+    }
+
     if (!rep.ok) {
-      ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong> Vérifiez que la clé API Mistral est dans le fichier .env et que l'index a été construit.</p><code>${echapper(r.detail || rep.status)}</code></div>`);
+      ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong> Vérifiez que la clé MISTRAL_API_KEY est dans le fichier .env et que l'index a été construit.</p><code>${echapper(r.detail || rep.status)}</code></div>`);
     } else if (r.urgence) {
       ajouter(blocUrgence(r.urgence, r.langue));
     } else if (r.trouve) {
       ajouter(`<div class="reponse">
-        <p class="statut">Réponse trouvée dans les documents</p>
+        <p class="statut">${r.agent ? `Agent « ${echapper(NOMS_AGENTS[r.agent] || r.agent)} »` : "Réponse"}${r.sources && r.sources.length ? " · réponse trouvée dans les documents" : ""}</p>
         ${noteLangue(r.langue)}
         <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(r.reponse)}</div>
-        ${blocSources(r.sources)}
+        ${(r.lettres || []).map(blocLettre).join("")}
+        ${r.sources && r.sources.length ? blocSources(r.sources) : ""}
         ${blocTechnique(r)}
       </div>`);
     } else {
@@ -617,6 +721,79 @@ async function poser() {
     champ.focus();
   }
 }
+
+// Photo d'un document reçu : le fichier est lu dans le navigateur, encodé en
+// base64 et envoyé à /api/photo (OCR, masquage, explication : photo.py).
+function lireBase64(fichier) {
+  return new Promise((ok, erreur) => {
+    const lecteur = new FileReader();
+    lecteur.onload = () => ok(String(lecteur.result).split(",")[1]);  // retire « data:...;base64, »
+    lecteur.onerror = erreur;
+    lecteur.readAsDataURL(fichier);
+  });
+}
+
+function blocDocument(r) {
+  // Document suspect : rien de son contenu n'est affiché comme un fait.
+  if (r.suspect) {
+    return `<div class="reponse introuvable"><p class="statut">Document non analysé</p>
+      <p>Ce document contient des phrases qui ressemblent à des instructions adressées à un assistant.
+      Par prudence, son contenu n'est pas expliqué. Montrez-le directement à votre CPAS.</p></div>`;
+  }
+  const e = r.explication;
+  if (!e) return `<div class="reponse introuvable"><p>Le document a été lu, mais pas expliqué. Posez votre question sur ce document.</p></div>`;
+  const masques = Object.entries(r.masques || {}).map(([nom, n]) => `${n} ${nom}`).join(", ");
+  const echeances = (e.echeances || []).map((x) => `<li><strong>${echapper(x.quand)}</strong> : ${echapper(x.quoi)}</li>`).join("");
+  const actions = (e.actions || []).map((a) => `<li>${echapper(a)}</li>`).join("");
+  return `<div class="reponse document">
+    <p class="statut">Document lu</p>
+    <dl><dt>Type</dt><dd>${echapper(e.type_document)}</dd>
+        <dt>Expéditeur</dt><dd>${echapper(e.expediteur)}</dd>
+        ${e.date_document ? `<dt>Date</dt><dd>${echapper(e.date_document)}</dd>` : ""}</dl>
+    <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(e.resume)}</div>
+    ${actions ? `<h3>Ce que vous pouvez faire</h3><ul>${actions}</ul>` : ""}
+    ${echeances ? `<h3>Délais</h3><ul>${echeances}</ul>` : ""}
+    ${masques ? `<p class="compteur">Masqué avant analyse : ${echapper(masques)}.</p>` : ""}
+    ${e.question_recherche ? `<div class="exemples"><button type="button" data-q="${echapper(e.question_recherche)}">${echapper(e.question_recherche)}</button></div>` : ""}
+  </div>`;
+}
+
+$("photo").addEventListener("change", async (ev) => {
+  const fichier = ev.target.files[0];
+  ev.target.value = "";                       // permet de renvoyer le même fichier
+  if (!fichier || bouton.disabled) return;
+  $("accueil").hidden = true;
+  $("suggestions").hidden = true;
+  ajouter(`<div class="question-utilisateur">Photo envoyée : ${echapper(fichier.name)}</div>`);
+  bouton.disabled = true;
+  const attente = ajouter(`<div class="attente">Lecture du document<span class="ligne"></span></div>`);
+  try {
+    const rep = await fetch("/api/photo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type_mime: fichier.type, contenu_b64: await lireBase64(fichier), session_id: sessionId }),
+    });
+    const r = await rep.json();
+    attente.remove();
+    if (r.session_id) sessionId = r.session_id;
+    if (!rep.ok) {
+      ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong></p><code>${echapper(r.detail || rep.status)}</code></div>`);
+    } else {
+      const el = ajouter(blocDocument(r));
+      // La question sur la règle générale (proposée par photo.py) est envoyée
+      // comme un message normal : routeur → agent questions → documents.
+      el.querySelectorAll("button[data-q]").forEach((b) =>
+        b.addEventListener("click", () => { champ.value = b.dataset.q; poser(); }));
+      choisirAgent("questions", false);
+    }
+  } catch (err) {
+    attente.remove();
+    ajouter(`<div class="erreur"><p><strong>Le serveur est injoignable.</strong></p><code>${echapper(err)}</code></div>`);
+  } finally {
+    bouton.disabled = false;
+    fil.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
 
 // Informations du projet (corpus, résultats)
 function pourcent(x) { return x == null ? "–" : Math.round(x * 100) + " %"; }

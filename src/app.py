@@ -5,28 +5,50 @@ Lancement, depuis la racine du dépôt :
     uvicorn app:app --app-dir src --reload
 puis ouvrir http://127.0.0.1:8000
 
-Le site a deux parties :
-  - /api/ask  : pose une question à l'agent (recherche + génération)
-  - /api/info : informations sur le projet (corpus, résultats du benchmark)
+Le site a quatre routes :
+  - /api/ask     : traite un message (voir le trajet ci-dessous)
+  - /api/photo   : lit la photo d'un document reçu (OCR, masquage, explication)
+  - /api/oublier : efface la conversation (bouton « Nouvelle conversation »)
+  - /api/info    : informations sur le projet (corpus, résultats du benchmark)
 La page web elle-même est dans web/index.html.
+
+Trajet d'un message dans /api/ask :
+    1. session retrouvée ou créée, langue détectée          (memoire.py, langue.py)
+    2. urgence ? mots-clés, sans LLM → contacts humains      (ce fichier)
+    3. routeur : quel agent, ou hors sujet ? 1 appel LLM     (routeur.py)
+    4. l'agent choisi tourne avec ses outils                 (agents.py)
+    5. l'échange est ajouté à l'historique de la session
+
+Trajet d'une photo dans /api/photo (photo.py) :
+    vérification du fichier → OCR → masquage des données sensibles
+    → détection d'injection + explication structurée
+    → texte masqué gardé dans la session : l'agent questions peut ensuite
+      le relire avec son outil lire_document_recu (« que dois-je faire ? »)
 """
 
+import base64
+import binascii
 import csv
 import json
 import os
 import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
-from generate import generate
-from langue import LANGUES, detecter_langue
-
+import photo
+from agents import executer_agent
+from generate import log_call
+from langue import detecter_langue, hors_sujet
 from memoire import obtenir_session, oublier_session
+from routeur import router
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -103,6 +125,9 @@ class Demande(BaseModel):
     public: str = "général"
     commune: str | None = None
     session_id: str | None = Field(default=None, max_length=64)
+    # Menu choisi sur le site. C'est « l'agent actuel » donné au routeur :
+    # il le garde en cas de doute, mais peut en choisir un autre.
+    agent: Literal["questions", "situation", "lettre"] = "questions"
 
 
 @app.post("/api/ask")
@@ -111,7 +136,11 @@ def ask(demande: Demande):
 
     # Mémoire : session existante, ou nouvelle (identifiant inconnu ou expiré).
     session = obtenir_session(demande.session_id)
-    session.profil = {"public": demande.public, "commune": demande.commune or None}
+    # On complète le profil sans l'écraser : l'agent situation y a peut-être
+    # déjà enregistré d'autres informations (situation familiale, logement...).
+    session.profil["public"] = demande.public
+    if demande.commune:
+        session.profil["commune"] = demande.commune
 
     # Langue : celle de la conversation sert seulement si la détection hésite.
     langue = detecter_langue(question, defaut=session.langue or "fr")
@@ -126,8 +155,21 @@ def ask(demande: Demande):
                 "langue": langue, "session_id": session.id}
 
     try:
-        r = generate(question, public=demande.public, commune=demande.commune or None,
-                     langue=langue, historique=session.historique)
+        # Routeur : 1 appel au LLM qui choisit l'agent, ou classe hors sujet.
+        # On lui donne le menu choisi et la dernière réponse de l'assistant,
+        # pour qu'un « 2 » qui répond à « Combien d'enfants ? » reste chez
+        # l'agent situation.
+        derniere = session.historique[-1]["reponse"] if session.historique else ""
+        classe = router(question, agent_actuel=demande.agent, derniere_reponse=derniere)
+
+        if classe == "hors_sujet":
+            # Message fixe, traduit à l'avance (langue.py) : aucun agent lancé.
+            r = {"reponse": hors_sujet(langue), "trouve": False, "sources": [], "extraits": [],
+                 "usage": None, "langue": langue, "categorie": "hors_sujet",
+                 "agent": None, "outils_appeles": [], "lettres": []}
+        else:
+            session.agent = classe
+            r = executer_agent(classe, question, session, langue=langue)
     except Exception as e:  # clé API absente, index manquant, réseau...
         return JSONResponse(status_code=503, content={
             "erreur": "L'agent ne répond pas pour le moment.",
@@ -137,6 +179,72 @@ def ask(demande: Demande):
 
     session.ajouter_echange(question, r["reponse"])
     return {"urgence": None, **r, "session_id": session.id}
+
+
+# 3. Photo d'un document reçu (courrier du CPAS, facture...)
+class Photo(BaseModel):
+    # Le fichier arrive encodé en base64 dans du JSON : pas besoin d'une
+    # bibliothèque en plus pour l'envoi de fichiers. 7 000 000 caractères
+    # base64 ≈ 5 Mo, la taille maximale vérifiée ensuite par photo.verifier().
+    type_mime: str = Field(max_length=40)
+    contenu_b64: str = Field(max_length=7_000_000)
+    session_id: str | None = Field(default=None, max_length=64)
+
+
+@app.post("/api/photo")
+def lire_photo(demande: Photo):
+    session = obtenir_session(demande.session_id)
+    langue = session.langue or "fr"
+
+    # 1. Décodage, puis vérification du type réel et de la taille (photo.py)
+    try:
+        contenu = base64.b64decode(demande.contenu_b64, validate=True)
+    except (binascii.Error, ValueError):
+        return JSONResponse(status_code=400, content={
+            "erreur": "Fichier illisible.", "session_id": session.id})
+
+    try:
+        # 2. OCR (mistral-ocr) : vérifie aussi le fichier, lève ValueError sinon
+        lu = photo.lire(contenu, demande.type_mime)
+        # Log de l'OCR : il consomme aussi de l'énergie. Jamais le texte lu.
+        log_call({"date": datetime.now(timezone.utc).isoformat(), "etape": "ocr",
+                  "modele": lu["modele"], "nb_pages": lu["nb_pages"],
+                  "latence_s": lu["latence_s"]})
+
+        # 3. Masquage AVANT tout appel au LLM et avant la session
+        texte, masques = photo.masquer(lu["texte"])
+
+        # 4. Détection d'injection (code + modèle) et explication structurée
+        analyse = photo.analyser(texte, langue=langue)
+    except ValueError as e:                 # format ou taille refusés
+        return JSONResponse(status_code=400, content={"erreur": str(e), "session_id": session.id})
+    except Exception as e:                  # clé API absente, réseau...
+        return JSONResponse(status_code=503, content={
+            "erreur": "La lecture du document ne marche pas pour le moment.",
+            "detail": f"{type(e).__name__} : {e}", "session_id": session.id})
+
+    base = {"session_id": session.id, "langue": langue, "masques": masques,
+            "nb_pages": lu["nb_pages"], "usage": analyse["usage"]}
+
+    # Document suspect (phrases adressées à une IA) : on n'affiche pas son
+    # contenu comme un fait, et on ne le met PAS dans la session, pour qu'il
+    # ne puisse pas influencer les agents ensuite.
+    if analyse["suspect"]:
+        return {**base, "suspect": True, "explication": None,
+                "raison": analyse["raison_modele"] or "Phrases adressées à un assistant détectées.",
+                "motifs": analyse["motifs_code"]}
+
+    explication = analyse["explication"].model_dump() if analyse["explication"] else None
+
+    # Le texte masqué et son explication vont dans la session : les agents
+    # peuvent s'en servir pour les questions suivantes.
+    session.documents.append({"texte": texte, "explication": explication})
+    session.agent = "questions"
+    # L'échange entre dans l'historique : « et je dois faire quoi ? » sera
+    # compris par le routeur et par la reformulation.
+    session.ajouter_echange("[Photo d'un document reçu]",
+                            explication["resume"] if explication else "Document lu.")
+    return {**base, "suspect": False, "explication": explication}
 
 
 @app.post("/api/oublier")
@@ -167,7 +275,7 @@ def info():
             break
 
     # Version du prompt réellement utilisé par generate.py
-    from generate import PROMPT_PATH
+    from generate import MODELES_PAR_DEFAUT, PROMPT_PATH
     with open(ROOT / PROMPT_PATH, encoding="utf-8") as f:
         prompt_version = yaml.safe_load(f).get("version")
 
@@ -177,7 +285,7 @@ def info():
         "benchmark": benchmark,
         "prompt_version": prompt_version,
         "fournisseur": os.getenv("LLM_PROVIDER", "mistral"),
-        "modele": os.getenv("LLM_MODEL", "ministral-3b-latest"),
+        "modele": os.getenv("LLM_MODEL") or MODELES_PAR_DEFAUT.get(os.getenv("LLM_PROVIDER", "mistral")),
     }
 
 
