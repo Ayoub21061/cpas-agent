@@ -65,7 +65,15 @@ from langue import nom_langue, pas_de_reponse
 from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT
 
 AGENTS = ("questions", "situation", "lettre")
-PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
+# PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
+
+# Version du prompt utilisée par chaque agent (un fichier par version,
+# les anciennes restent dans prompts/ pour l'historique et l'ablation).
+PROMPTS = {
+    "questions": Path("prompts/agent_questions_v2.yaml"),
+    "situation": Path("prompts/agent_situation.yaml"),
+    "lettre": Path("prompts/agent_lettre.yaml"),
+}
 CPAS_PATH = Path("data/cpas_bruxelles.csv")
 
 # Condition d'arrêt : au plus 6 tours de boucle (6 appels au LLM qui
