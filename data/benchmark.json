@@ -152,24 +152,29 @@
     "repondable": true,
     "sources_attendues": [
       {
-        "titre": "Circulaire adresse de référence",
+        "titre": "Guide pour les sans-abri",
         "pages": [
-          8,
-          10,
-          11
+          32,
+          33
+        ]
+      },
+      {
+        "titre": "Guide d'accompagnement CPAS",
+        "pages": [
+          17
         ]
       }
     ],
     "faits_attendus": [
       [
-        "sans-abri",
-        "sans abri"
+        "revenus",
+        "ressources"
       ],
       [
-        "aide sociale"
+        "commune"
       ]
     ],
-    "note": "Circulaire p.8 : 3 conditions vérifiées par le CPAS (enquête sociale)."
+    "note": "Réétiquetée le 10/12/2026 : la circulaire du 7/7/2023 (seule source attendue avant) a été annulée par le Conseil d'État le 23/5/2025 et retirée du corpus. Conditions : revenus trop faibles, séjour habituel dans la commune, radiation du domicile précédent (guide sans-abri p. 32-33)."
   },
   {
     "id": "q06",
