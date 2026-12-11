@@ -114,10 +114,10 @@ def test_condition_arret():
     assert r["categorie"] == "sans_reponse" and not r["trouve"]
 
 
-def classement(classe):
+def classement(classe, urgence="aucune"):
     """Réponse du faux LLM au routeur : la sortie structurée ClassementMessage
     arrive sous forme d'appel d'outil, comme avec un vrai modèle Mistral."""
-    return appel("ClassementMessage", classe=classe, raison="test")
+    return appel("ClassementMessage", classe=classe, raison="test", urgence=urgence)
 
 
 def test_routeur_change_d_agent():
@@ -137,11 +137,26 @@ def test_routeur_json_invalide_garde_agent_actuel():
     assert routeur.router("2", "situation", llm=llm) == "situation"
 
 
-def test_routeur_reponse_courte_sans_llm():
-    """« Jette » après une question de l'assistant : agent actuel, sans appel au LLM."""
-    llm = faux_llm()     # aucun message prévu : un appel au LLM ferait échouer le test
+def test_routeur_reponse_courte_garde_agent():
+    """« Jette » après une question : agent actuel, même si le modèle dit hors sujet."""
+    llm = faux_llm(classement("hors_sujet"), classement("hors_sujet"))
     assert routeur.router("Jette", "situation", "Dans quelle commune habitez-vous ?", llm=llm) == "situation"
     assert routeur.router("Sam Dupont", "lettre", "Quel nom dois-je mettre ?", llm=llm) == "lettre"
+
+
+def test_routeur_urgence_jugee_par_le_llm():
+    """Formulation que les mots-clés ratent : l'urgence vient du modèle."""
+    llm = faux_llm(classement("situation", urgence="vie"))
+    assert routeur.router_complet("Je n'en peux plus, je veux que tout s'arrête", "situation",
+                                  llm=llm) == ("situation", "vie")
+
+
+def test_routeur_urgence_meme_en_reponse_courte():
+    """Réponse courte après une question : l'agent est gardé, mais l'urgence
+    est quand même jugée (la règle ne saute plus l'appel au LLM)."""
+    llm = faux_llm(classement("hors_sujet", urgence="vie"))
+    assert routeur.router_complet("à quoi bon vivre", "situation", "Avez-vous des revenus ?",
+                                  llm=llm) == ("situation", "vie")
 
 
 def test_routeur_message_long_passe_par_le_llm():

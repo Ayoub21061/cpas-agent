@@ -15,7 +15,8 @@ La page web elle-même est dans web/index.html.
 Trajet d'un message dans /api/ask :
     1. session retrouvée ou créée, langue détectée          (memoire.py, langue.py)
     2. urgence ? mots-clés, sans LLM → contacts humains      (ce fichier)
-    3. routeur : quel agent, ou hors sujet ? 1 appel LLM     (routeur.py)
+    3. routeur : quel agent ou hors sujet, et urgence ?      (routeur.py)
+       1 appel LLM ; urgence → contacts humains
     4. l'agent choisi tourne avec ses outils                 (agents.py)
     5. l'échange est ajouté à l'historique de la session
 
@@ -48,7 +49,7 @@ from agents import executer_agent
 from generate import log_call
 from langue import detecter_langue, hors_sujet
 from memoire import obtenir_session, oublier_session
-from routeur import router
+from routeur import router_complet
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -67,6 +68,8 @@ app = FastAPI(title="Assistant CPAS")
 URGENCES = {
     "vie": [
         "suicide", "me suicider", "en finir", "mettre fin a mes jours", "plus envie de vivre", "me tuer",
+        "envie de mourir", "veux mourir", "je vais mourir", "plus la force de vivre",
+        "ik wil dood", "want to die", "quiero morir", "quero morrer",
         "zelfmoord", "mezelf van kant maken", "wil niet meer leven", "er een einde aan maken",
         "kill myself", "end my life", "don't want to live", "dont want to live",
         "suicidio", "suicidarme", "quitarme la vida", "no quiero vivir",
@@ -160,7 +163,15 @@ def ask(demande: Demande):
         # pour qu'un « 2 » qui répond à « Combien d'enfants ? » reste chez
         # l'agent situation.
         derniere = session.historique[-1]["reponse"] if session.historique else ""
-        classe = router(question, agent_actuel=demande.agent, derniere_reponse=derniere)
+        classe, urgence_llm = router_complet(question, agent_actuel=demande.agent,
+                                             derniere_reponse=derniere)
+
+        # Urgence jugée par le LLM (formulations que les mots-clés ratent,
+        # « je veux mourir ») : même réponse que pour les mots-clés.
+        if urgence_llm != "aucune":
+            return {"urgence": urgence_llm, "reponse": None, "trouve": False,
+                    "sources": [], "extraits": [], "usage": None,
+                    "langue": langue, "session_id": session.id}
 
         if classe == "hors_sujet":
             # Message fixe, traduit à l'avance (langue.py) : aucun agent lancé.
