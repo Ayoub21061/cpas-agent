@@ -62,7 +62,7 @@ warnings.filterwarnings("ignore", message=".*create_react_agent has been moved.*
 
 from generate import get_llm_agent, log_call, repondre_depuis_documents
 from langue import nom_langue, pas_de_reponse
-from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT
+from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT, pose_une_question
 
 AGENTS = ("questions", "situation", "lettre")
 # PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
@@ -264,10 +264,25 @@ def construire_outils(session, contexte, langue_reponse):
         session.documents_produits.append({"objet": objet, "texte": texte})
         return "Brouillon prêt et affiché à la personne. Rien n'a été envoyé."
 
+    # Passage de relais : l'agent rend la main quand la demande n'est pas de
+    # son rôle ou qu'il n'a pas l'outil pour la réaliser. Retour direct : la
+    # boucle s'arrête, et app.py demande au routeur un autre agent.
+    @tool(return_direct=True)
+    def rendre_la_main(raison: str) -> str:
+        """Appelle cet outil si la demande de la personne ne fait pas partie de
+        ton rôle, ou si aucun de tes outils ne permet de la réaliser (par
+        exemple : on demande une lettre à un agent qui n'a pas l'outil
+        rediger_lettre, ou une question générale sur le CPAS pendant
+        l'écriture d'une lettre). Un autre agent prendra le relais.
+        raison : une phrase courte, en français."""
+        contexte["transfert"] = raison
+        return "Demande transmise à un autre agent."
+
     return {
-        "questions": [chercher_direct, lire_document_recu, trouver_cpas_competent],
-        "situation": [lire_profil, mettre_a_jour_profil, chercher, trouver_cpas_competent],
-        "lettre": [lire_profil, chercher, rediger_lettre],
+        "questions": [chercher_direct, lire_document_recu, trouver_cpas_competent, rendre_la_main],
+        "situation": [lire_profil, mettre_a_jour_profil, chercher, trouver_cpas_competent,
+                      rendre_la_main],
+        "lettre": [lire_profil, chercher, rediger_lettre, rendre_la_main],
     }
 
 
@@ -348,7 +363,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     if nom not in AGENTS:
         raise ValueError(f"Agent inconnu : {nom}")
     llm = llm or get_llm_agent()
-    contexte = {"sources": [], "rag": [], "lettres": []}
+    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None}
     outils = construire_outils(session, contexte, langue)[nom]
 
     systeme, version = charger_prompt_agent(nom)
@@ -381,7 +396,8 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
         return {"reponse": reponse, "trouve": trouve, "sources": contexte["sources"],
                 "extraits": extraits or [], "usage": usage, "langue": langue,
                 "question_recherche": None, "categorie": categorie, "agent": nom,
-                "outils_appeles": outils_appeles, "lettres": contexte["lettres"]}
+                "outils_appeles": outils_appeles, "lettres": contexte["lettres"],
+                "transfert": contexte["transfert"], "tache_en_cours": False}
 
     # Limite atteinte (ou rien produit) : message fixe, et pas de sources,
     # puisque la réponse affichée ne s'appuie sur aucune d'elles.
@@ -393,6 +409,12 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
         return resultat_limite()
 
     dernier = nouveaux[-1]
+
+    # Cas 0 : l'agent a rendu la main (rendre_la_main). Pas de réponse ici :
+    # app.py demande au routeur un autre agent et le lance.
+    if contexte["transfert"]:
+        contexte["sources"].clear()
+        return resultat(None, False, "transfert")
 
     # Cas 1 : retour direct de chercher_dans_documents (agent questions).
     # Le dernier message est le résultat de l'outil : on reprend tel quel le
@@ -411,7 +433,13 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     # « trouvé » si l'agent s'est appuyé sur au moins un outil ; une question
     # posée à la personne (pas encore d'outil de recherche) compte aussi comme
     # une réponse normale de l'agent.
-    return resultat(texte, True, "repondu", extraits)
+    r = resultat(texte, True, "repondu", extraits)
+    # Tâche en cours : l'agent pose une question (il attend une information
+    # pour continuer, ex. l'objet de la lettre). Le message suivant lui
+    # reviendra directement (app.py), sans changer d'agent.
+    # Un brouillon de lettre produit = tâche terminée.
+    r["tache_en_cours"] = pose_une_question(texte) and not contexte["lettres"]
+    return r
 
 
 if __name__ == "__main__":

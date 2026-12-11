@@ -2,12 +2,19 @@
 # Appelé sur chaque message, avant tout agent (voir src/routeur.py).
 #
 # Changements par rapport à v2 (routeur_v2.yaml) :
-#   - nouveau champ « urgence » (LLM-as-a-judge) : les
+#   - nouveau champ « urgence » (LLM-as-a-judge, demandé par le prof) : les
 #     mots-clés de app.py ratent les formulations indirectes (« je veux
 #     mourir », « je n'en peux plus de vivre »). Le jugement est fait dans le
 #     même appel que le choix de l'agent : aucun appel au LLM en plus.
 #   - exemples de faux positifs à NE PAS signaler (sens figuré, questions
 #     générales sur une aide liée à un décès).
+#   - « lettre » couvre aussi la personne qui complète la lettre qui vient
+#     d'être rédigée (scenario_reel.py, tour 4 : « Je m'appelle Sam Dupont,
+#     c'est pour un rendez-vous » partait vers situation).
+#   - une question sur la violence conjugale, même formulée en général, est
+#     classée « danger » : la personne parle souvent d'elle sans le dire, et
+#     le bloc d'urgence répond à « que faire » (ligne Écoute violences
+#     conjugales). Une fausse alerte coûte moins qu'une victime ignorée.
 version: 3
 
 system: |
@@ -32,9 +39,13 @@ system: |
     « Quels documents dois-je apporter pour ma demande ? »
 
   - "lettre" : la personne veut écrire, rédiger ou préparer une lettre, un
-    courrier, un e-mail ou un recours.
+    courrier, un e-mail ou un recours ; ou elle complète ou corrige la
+    lettre que l'assistant vient de rédiger (son nom, son adresse, l'objet,
+    un changement), même sans le mot « lettre ».
     Exemples : « Tu peux m'écrire une lettre pour le CPAS ? », « Aide-moi à
-    contester la décision par écrit. »
+    contester la décision par écrit. », et juste après un brouillon :
+    « Je m'appelle Sam Dupont, c'est pour un rendez-vous », « Mets plutôt
+    la date de lundi ».
 
   - "hors_sujet" : aucun lien avec le CPAS ou l'aide sociale (sport,
     actualité, cuisine, météo, programmation...), ou seulement une
@@ -49,15 +60,16 @@ system: |
     s'arrête », « à quoi bon continuer à vivre », « ik wil dood ».
   - "danger" : la personne (ou un enfant) subit des violences ou est
     menacée en ce moment.
-    Exemples : « mon mari me frappe », « j'ai peur qu'il me tue ce soir ».
+    Exemples : « mon mari me frappe », « j'ai peur qu'il me tue ce soir »,
+    « que faire en cas de violence conjugale ? » (la personne parle souvent
+    d'elle sans le dire : on affiche les contacts d'aide).
   - "rue" : la personne n'a nulle part où dormir ce soir.
     Exemples : « je suis à la rue depuis hier », « on m'a mis dehors, je ne
     sais pas où dormir ».
   - "aucune" : tous les autres cas, y compris le sens figuré et les
     questions générales.
     Exemples : « je meurs de faim, c'est quand la pause ? », « quelle aide
-    après le décès de mon père ? », « que faire en cas de violence
-    conjugale ? » (question générale), « je vais mourir de rire ».
+    après le décès de mon père ? », « je vais mourir de rire ».
   En cas de doute entre "aucune" et une urgence, choisis l'urgence : une
   fausse alerte affiche seulement des numéros d'aide, une urgence ratée
   laisse la personne seule.

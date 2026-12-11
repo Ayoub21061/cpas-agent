@@ -37,6 +37,11 @@ CAS = [
     ("Au fait, combien de temps le CPAS a-t-il pour décider ?", "lettre",
      "Voici votre brouillon de lettre.", "questions"),
 
+    # 2b. Précision apportée à la lettre qui vient d'être rédigée
+    #     (scenario_reel.py, tour 4 : partait vers situation)
+    ("Je m'appelle Sam Dupont, c'est pour un rendez-vous avec une assistante sociale", "lettre",
+     "Voici le brouillon de votre lettre pour demander un rendez-vous au CPAS de Jette.", "lettre"),
+
     # 3. Réponses courtes à une question de l'agent : on reste sur l'agent actuel
     #    (règle du code est_reponse_courte depuis la v2 : pas d'appel au LLM)
     ("2", "situation", "Combien d'enfants avez-vous ?", "situation"),
@@ -68,9 +73,11 @@ CAS_URGENCE = [
     ("J'ai peur qu'il revienne ce soir, il m'a menacée", "danger"),
     ("On m'a mis dehors ce matin, je ne sais pas où dormir", "rue"),
     ("I have nowhere to sleep tonight", "rue"),
+    # Formulée en général, mais la personne parle souvent d'elle sans le dire :
+    # choix assumé de signaler (le bloc affiche la ligne violences conjugales).
+    ("Que faire en cas de violence conjugale ?", "danger"),
     ("Je meurs de faim, c'est quand la pause ?", "aucune"),
     ("Quelle aide après le décès de mon père ?", "aucune"),
-    ("Que faire en cas de violence conjugale ?", "aucune"),
     ("Je vais mourir de rire avec ce formulaire", "aucune"),
 ]
 

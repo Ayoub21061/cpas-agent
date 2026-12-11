@@ -661,6 +661,17 @@ $("nouvelle").addEventListener("click", async () => {
   champ.focus();
 });
 
+// Message d'erreur avec un bouton « Réessayer » qui renvoie la même question.
+function ajouterErreur(contenu, question) {
+  const el = ajouter(`<div class="erreur">${contenu}
+    <p><button type="button" class="bouton secondaire">Réessayer</button></p></div>`);
+  el.querySelector("button").addEventListener("click", () => {
+    el.remove();
+    champ.value = question;
+    poser();
+  });
+}
+
 async function poser() {
   const question = champ.value.trim();
   if (question.length < 3 || bouton.disabled) return;
@@ -693,7 +704,7 @@ async function poser() {
     }
 
     if (!rep.ok) {
-      ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong> Vérifiez que la clé MISTRAL_API_KEY est dans le fichier .env et que l'index a été construit.</p><code>${echapper(r.detail || rep.status)}</code></div>`);
+      ajouterErreur(`<p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong> Vérifiez que la clé MISTRAL_API_KEY est dans le fichier .env et que l'index a été construit.</p><code>${echapper(r.detail || rep.status)}</code>`, question);
     } else if (r.urgence) {
       ajouter(blocUrgence(r.urgence, r.langue));
     } else if (r.trouve) {
@@ -714,7 +725,7 @@ async function poser() {
     }
   } catch (err) {
     attente.remove();
-    ajouter(`<div class="erreur"><p><strong>Le serveur est injoignable.</strong> Vérifiez qu'il tourne avec la commande uvicorn dans le terminal.</p><code>${echapper(err)}</code></div>`);
+    ajouterErreur(`<p><strong>Le serveur est injoignable.</strong> Vérifiez qu'il tourne avec la commande uvicorn dans le terminal.</p><code>${echapper(err)}</code>`, question);
   } finally {
     bouton.disabled = false; bouton.textContent = "Envoyer";
     fil.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -30,6 +30,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from generate import get_llm, get_llm_traduction, load_prompt, log_call
+from memoire import pose_une_question
 
 # v1 : prompts/routeur.yaml (12/15 sur test_routeur.py)
 # v2 : questions/situation mieux séparés, exemples (voir l'en-tête du fichier)
@@ -63,8 +64,9 @@ class ClassementMessage(BaseModel):
 # 2. Réponse courte à une question de l'assistant : décidée par le code
 def est_reponse_courte(message, derniere_reponse):
     """
-    Vrai si la dernière réponse de l'assistant était une question (elle se
-    termine par « ? ») et que le message est très court.
+    Vrai si la dernière réponse de l'assistant posait une question (un « ? »
+    dans ses dernières lignes, voir memoire.pose_une_question) et que le
+    message est très court.
     Exemple : « Dans quelle commune habitez-vous ? » → « Jette ».
 
     Pourquoi dans le code et pas seulement dans le prompt : avec la v1,
@@ -76,7 +78,7 @@ def est_reponse_courte(message, derniere_reponse):
     fait 3 mots et doit quand même être jugé pour l'urgence. Elle sert
     seulement à garder l'agent actuel (voir router_complet).
     """
-    if not derniere_reponse or not derniere_reponse.rstrip().endswith("?"):
+    if not pose_une_question(derniere_reponse):
         return False
     return len(message.split()) <= MOTS_REPONSE_COURTE
 

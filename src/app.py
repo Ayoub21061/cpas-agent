@@ -47,7 +47,7 @@ from pydantic import BaseModel, Field
 import photo
 from agents import executer_agent
 from generate import log_call
-from langue import detecter_langue, hors_sujet
+from langue import detecter_langue, hors_sujet, pas_de_reponse
 from memoire import obtenir_session, oublier_session
 from routeur import router_complet
 
@@ -133,6 +133,28 @@ class Demande(BaseModel):
     agent: Literal["questions", "situation", "lettre"] = "questions"
 
 
+def traiter(classe, question, session, langue):
+    """
+    Lance l'agent de la classe, ou renvoie le message fixe si hors sujet.
+
+    Réessai : si l'agent plante (JSON invalide, erreur inattendue d'un outil),
+    on le relance une fois. Les erreurs réseau et les limites de débit (429)
+    sont déjà réessayées 5 fois par ChatMistralAI (max_retries=5).
+    """
+    if classe == "hors_sujet":
+        # Message fixe, traduit à l'avance (langue.py) : aucun agent lancé.
+        return {"reponse": hors_sujet(langue), "trouve": False, "sources": [], "extraits": [],
+                "usage": None, "langue": langue, "categorie": "hors_sujet",
+                "agent": None, "outils_appeles": [], "lettres": []}
+    session.agent = classe
+    try:
+        return executer_agent(classe, question, session, langue=langue)
+    except Exception as e:
+        log_call({"date": datetime.now(timezone.utc).isoformat(), "etape": "reessai_agent",
+                  "agent": classe, "erreur": f"{type(e).__name__} : {e}"[:300]})
+        return executer_agent(classe, question, session, langue=langue)
+
+
 @app.post("/api/ask")
 def ask(demande: Demande):
     question = demande.question.strip()
@@ -157,30 +179,52 @@ def ask(demande: Demande):
                 "sources": [], "extraits": [], "usage": None,
                 "langue": langue, "session_id": session.id}
 
+    # L'utilisateur a changé de menu lui-même : la tâche en cours est abandonnée.
+    if session.tache_en_cours and demande.agent != session.tache_en_cours:
+        session.tache_en_cours = None
+
     try:
-        # Routeur : 1 appel au LLM qui choisit l'agent, ou classe hors sujet.
-        # On lui donne le menu choisi et la dernière réponse de l'assistant,
-        # pour qu'un « 2 » qui répond à « Combien d'enfants ? » reste chez
-        # l'agent situation.
+        # Routeur : 1 appel au LLM, toujours fait, qui renvoie la classe
+        # (quel agent, ou hors sujet) ET l'urgence.
         derniere = session.historique[-1]["reponse"] if session.historique else ""
-        classe, urgence_llm = router_complet(question, agent_actuel=demande.agent,
+        agent_actuel = session.tache_en_cours or demande.agent
+        classe, urgence_llm = router_complet(question, agent_actuel=agent_actuel,
                                              derniere_reponse=derniere)
 
         # Urgence jugée par le LLM (formulations que les mots-clés ratent,
         # « je veux mourir ») : même réponse que pour les mots-clés.
         if urgence_llm != "aucune":
+            session.tache_en_cours = None
             return {"urgence": urgence_llm, "reponse": None, "trouve": False,
                     "sources": [], "extraits": [], "usage": None,
                     "langue": langue, "session_id": session.id}
 
-        if classe == "hors_sujet":
-            # Message fixe, traduit à l'avance (langue.py) : aucun agent lancé.
-            r = {"reponse": hors_sujet(langue), "trouve": False, "sources": [], "extraits": [],
-                 "usage": None, "langue": langue, "categorie": "hors_sujet",
-                 "agent": None, "outils_appeles": [], "lettres": []}
-        else:
-            session.agent = classe
-            r = executer_agent(classe, question, session, langue=langue)
+        # Tâche en cours : l'agent attend la réponse à sa question, le message
+        # lui revient, quoi qu'ait dit le routeur. S'il n'est pas concerné, il
+        # rendra la main lui-même (outil rendre_la_main).
+        classe_routeur = classe          # gardée pour un éventuel relais
+        if session.tache_en_cours:
+            classe = session.tache_en_cours
+
+        r = traiter(classe, question, session, langue)
+
+        # Passage de relais : l'agent a rendu la main. On prend la classe que
+        # le routeur avait donnée (pas de nouvel appel) si elle désigne un
+        # autre agent ou le hors sujet ; sinon, l'agent questions, qui sait
+        # chercher dans les documents. Un seul relais par message.
+        if r.get("categorie") == "transfert":
+            session.tache_en_cours = None
+            premier = classe
+            suivant = classe_routeur
+            if suivant == premier:
+                suivant = "questions" if premier != "questions" else "hors_sujet"
+            r = traiter(suivant, question, session, langue)
+            r["transfert_depuis"] = premier
+            if r.get("categorie") == "transfert":      # 2e refus : on s'arrête
+                r = {**r, "reponse": pas_de_reponse(langue), "categorie": "sans_reponse"}
+
+        # Tâche en cours pour le prochain message ?
+        session.tache_en_cours = r.get("agent") if r.get("tache_en_cours") else None
     except Exception as e:  # clé API absente, index manquant, réseau...
         return JSONResponse(status_code=503, content={
             "erreur": "L'agent ne répond pas pour le moment.",

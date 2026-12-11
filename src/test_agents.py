@@ -114,6 +114,48 @@ def test_condition_arret():
     assert r["categorie"] == "sans_reponse" and not r["trouve"]
 
 
+def test_agent_rend_la_main():
+    """L'agent situation reçoit une demande de lettre : il rend la main."""
+    s = obtenir_session()
+    llm = faux_llm(appel("rendre_la_main", raison="Demande de lettre, pas mon rôle"))
+    r = agents.executer_agent("situation", "Écris-moi une lettre", s, llm=llm)
+    assert r["categorie"] == "transfert" and r["transfert"] and r["reponse"] is None
+
+
+def test_tache_en_cours():
+    """Question posée à la personne → tâche en cours ; brouillon produit → terminée."""
+    s = obtenir_session()
+    r = agents.executer_agent("lettre", "Une lettre", s,
+                              llm=faux_llm(AIMessage(content="Pour quel objet ?")))
+    assert r["tache_en_cours"] is True
+    r = agents.executer_agent("lettre", "Un rendez-vous", s, llm=faux_llm(
+        appel("rediger_lettre", destinataire="CPAS", objet="RDV", corps="Madame, Monsieur"),
+        AIMessage(content="Voici le brouillon. Des questions ?")))
+    assert r["tache_en_cours"] is False
+
+
+def test_question_suivie_d_une_precision():
+    """Question suivie d'une précision entre parenthèses (vu dans scenario_reel.py)."""
+    s = obtenir_session()
+    texte = "Dans quelle situation familiale vous trouvez-vous ?\n(Seule, en couple, etc.)"
+    r = agents.executer_agent("situation", "J'ai 2 enfants", s, llm=faux_llm(AIMessage(content=texte)))
+    assert r["tache_en_cours"] is True
+
+
+def test_boucle_plusieurs_outils():
+    """La boucle enchaîne plusieurs outils avant de répondre (agent situation)."""
+    s = obtenir_session()
+    llm = faux_llm(appel("lire_profil"),
+                   appel("mettre_a_jour_profil", champ="nb_enfants", valeur="2"),
+                   appel("chercher_dans_documents", question_fr="Aides pour un parent seul ?"),
+                   appel("trouver_cpas_competent", commune="Jette"),
+                   AIMessage(content="Vous pourriez avoir droit au revenu d'intégration."))
+    r = agents.executer_agent("situation", "J'ai 2 enfants, j'habite à Jette", s, llm=llm)
+    assert r["outils_appeles"] == ["lire_profil", "mettre_a_jour_profil",
+                                   "chercher_dans_documents", "trouver_cpas_competent"]
+    assert r["usage"]["nb_appels_agent"] == 5 and r["sources"]
+
+
 def classement(classe, urgence="aucune"):
     """Réponse du faux LLM au routeur : la sortie structurée ClassementMessage
     arrive sous forme d'appel d'outil, comme avec un vrai modèle Mistral."""
