@@ -1,0 +1,15 @@
+# Lancement : cp .env.example .env (puis y mettre la clé), puis docker compose up --build
+services:
+  agent:
+    build: .
+    image: cpas-agent
+    ports:
+      - "8000:8000"
+    env_file: .env              # secrets et choix des modèles, jamais dans l'image
+    volumes:
+      - index:/app/data/index   # index construit une seule fois, gardé entre deux démarrages
+      - ./logs:/app/logs        # logs des appels LLM, sur la machine hôte (mesures)
+    restart: unless-stopped
+
+volumes:
+  index:

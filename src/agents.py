@@ -71,9 +71,10 @@ AGENTS = ("questions", "situation", "lettre")
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v2.yaml"),
-    "situation": Path("prompts/agent_situation.yaml"),
-    "lettre": Path("prompts/agent_lettre.yaml"),
+    "situation": Path("prompts/agent_situation_v2.yaml"),
+    "lettre": Path("prompts/agent_lettre_v2.yaml"),
 }
+
 CPAS_PATH = Path("data/cpas_bruxelles.csv")
 
 # Condition d'arrêt : au plus 6 tours de boucle (6 appels au LLM qui
