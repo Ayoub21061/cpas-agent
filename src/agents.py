@@ -72,7 +72,7 @@ AGENTS = ("questions", "situation", "lettre")
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v2.yaml"),
     "situation": Path("prompts/agent_situation_v2.yaml"),
-    "lettre": Path("prompts/agent_lettre_v2.yaml"),
+    "lettre": Path("prompts/agent_lettre_v3.yaml"),
 }
 
 CPAS_PATH = Path("data/cpas_bruxelles.csv")
