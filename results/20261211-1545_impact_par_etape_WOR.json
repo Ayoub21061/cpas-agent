@@ -1,0 +1,165 @@
+{
+  "methode": "EcoLogits (estimation a posteriori), par appel",
+  "ecologits_zone": "WOR",
+  "depuis": "2026-12-11T13:50",
+  "prix": {
+    "ministral-3b-latest": [
+      0.1,
+      0.1,
+      "USD"
+    ],
+    "mistral-small-latest": [
+      0.12,
+      0.5,
+      "EUR"
+    ]
+  },
+  "prix_ocr_par_page": [
+    0.004,
+    "USD"
+  ],
+  "lignes": [
+    {
+      "etape": "agent_situation",
+      "modele": "mistral-small-latest",
+      "nb_appels": 19,
+      "nb_estimes": 19,
+      "tokens_entree": 1240.7368421052631,
+      "tokens_sortie": 63.10526315789474,
+      "latence_s": 0.9171052631578948,
+      "wh_min": 0.015850357978112118,
+      "wh_max": 0.015850357978112118,
+      "gco2e_min": 0.007835010905993171,
+      "gco2e_max": 0.007835010905993171,
+      "cout_moyen": 0.00018044105263157893,
+      "devise": "EUR"
+    },
+    {
+      "etape": "generate",
+      "modele": "ministral-3b-latest",
+      "nb_appels": 4,
+      "nb_estimes": 4,
+      "tokens_entree": 1422.25,
+      "tokens_sortie": 127.75,
+      "latence_s": 0.7815000000000001,
+      "wh_min": 0.006876375926977478,
+      "wh_max": 0.006876375926977478,
+      "gco2e_min": 0.003278571589199508,
+      "gco2e_max": 0.003278571589199508,
+      "cout_moyen": 0.000155,
+      "devise": "USD"
+    },
+    {
+      "etape": "lecture_document",
+      "modele": "mistral-small-latest",
+      "nb_appels": 3,
+      "nb_estimes": 3,
+      "tokens_entree": 1140.0,
+      "tokens_sortie": 266.0,
+      "latence_s": 2.0863333333333336,
+      "wh_min": 0.06194767280387945,
+      "wh_max": 0.06194767280387945,
+      "gco2e_min": 0.02974828889984547,
+      "gco2e_max": 0.02974828889984547,
+      "cout_moyen": 0.00026979999999999994,
+      "devise": "EUR"
+    },
+    {
+      "etape": "ocr",
+      "modele": "mistral-ocr-latest",
+      "nb_appels": 3,
+      "nb_estimes": 3,
+      "tokens_entree": null,
+      "tokens_sortie": null,
+      "latence_s": 1.6473333333333333,
+      "wh_min": 0.014234699682810166,
+      "wh_max": 0.7271483863709483,
+      "gco2e_min": 0.006791741177357293,
+      "gco2e_max": 0.341824695101053,
+      "cout_moyen": 0.004,
+      "devise": "USD"
+    },
+    {
+      "etape": "routeur",
+      "modele": "?",
+      "nb_appels": 1,
+      "nb_estimes": 0,
+      "tokens_entree": 0.0,
+      "tokens_sortie": 0.0,
+      "latence_s": 0.0,
+      "wh_min": null,
+      "wh_max": null,
+      "gco2e_min": null,
+      "gco2e_max": null,
+      "cout_moyen": null,
+      "devise": null
+    },
+    {
+      "etape": "routeur",
+      "modele": "mistral-small-latest",
+      "nb_appels": 6,
+      "nb_estimes": 6,
+      "tokens_entree": 704.5,
+      "tokens_sortie": 49.666666666666664,
+      "latence_s": 0.7661666666666668,
+      "wh_min": 0.012704356443887822,
+      "wh_max": 0.012704356443887822,
+      "gco2e_min": 0.006321085938280461,
+      "gco2e_max": 0.006321085938280461,
+      "cout_moyen": 0.00010937333333333333,
+      "devise": "EUR"
+    }
+  ],
+  "par_type_de_requete": [
+    {
+      "type": "situation (autre langue)",
+      "nb_requetes": 1,
+      "appels": 8.0,
+      "wh": 0.1439511670458675,
+      "gco2e": 0.07032728724154312,
+      "eur": 0.00110252,
+      "usd": 0.0003175,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "photo",
+      "nb_requetes": 3,
+      "appels": 2.0,
+      "wh": 0.12215081475543232,
+      "gco2e": 0.05841126946371152,
+      "eur": 0.00026979999999999994,
+      "usd": 0.004,
+      "ocr_non_estime": 3
+    },
+    {
+      "type": "situation (fr)",
+      "nb_requetes": 3,
+      "appels": 5.0,
+      "wh": 0.06446969929711505,
+      "gco2e": 0.031948274866134024,
+      "eur": 0.0007319733333333334,
+      "usd": 0.00010083333333333335,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "hors_sujet",
+      "nb_requetes": 2,
+      "appels": 1.0,
+      "wh": 0.010836475825021447,
+      "gco2e": 0.005363058401682412,
+      "eur": 0.00010898,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "urgence",
+      "nb_requetes": 1,
+      "appels": 0.0,
+      "wh": 0.0,
+      "gco2e": 0.0,
+      "eur": 0.0,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    }
+  ]
+}

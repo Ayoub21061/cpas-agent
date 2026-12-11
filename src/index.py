@@ -5,6 +5,8 @@ from langchain_core.documents import Document
 from langchain_mistralai import MistralAIEmbeddings
 from langchain_chroma import Chroma
 
+from functools import lru_cache
+
 load_dotenv()
 INDEX_DIR = "data/index"
 
@@ -17,6 +19,7 @@ def load_chunks(path="data/chunks.jsonl"):
             docs.append(Document(page_content=texte, metadata=c))
     return docs
 
+@lru_cache(maxsize=1)   # un seul client Chroma, réutilisé (évite les conflits entre requêtes)
 def get_store():
     embeddings = MistralAIEmbeddings(model="mistral-embed")
     return Chroma(
