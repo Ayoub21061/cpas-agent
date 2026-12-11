@@ -142,6 +142,29 @@ def test_question_suivie_d_une_precision():
     assert r["tache_en_cours"] is True
 
 
+def test_commune_inventee_refusee():
+    """Pas de commune donnée : l'outil refuse « Bruxelles » deviné par le modèle."""
+    s = obtenir_session()
+    outil = [t for t in agents.construire_outils(s, {"sources": [], "rag": [], "lettres": [],
+                                                     "transfert": None}, "fr",
+                                                 "J'aimerais un rendez-vous au CPAS")["situation"]
+             if t.name == "trouver_cpas_competent"][0]
+    assert '"trouve": false' in outil.invoke({"commune": "Bruxelles"})
+    # Commune donnée dans le message : acceptée (accents et casse ignorés).
+    outil = [t for t in agents.construire_outils(s, {"sources": [], "rag": [], "lettres": [],
+                                                     "transfert": None}, "fr",
+                                                 "J'habite à schaerbeek")["situation"]
+             if t.name == "trouver_cpas_competent"][0]
+    assert '"trouve": true' in outil.invoke({"commune": "Schaerbeek"})
+    # Nom court dans le message, nom officiel dans l'appel : accepté et trouvé.
+    outil = [t for t in agents.construire_outils(s, {"sources": [], "rag": [], "lettres": [],
+                                                     "transfert": None}, "fr",
+                                                 "Je vis à Molenbeek")["situation"]
+             if t.name == "trouver_cpas_competent"][0]
+    assert "Molenbeek-Saint-Jean" in outil.invoke({"commune": "Molenbeek-Saint-Jean"})
+    assert "Molenbeek-Saint-Jean" in outil.invoke({"commune": "Molenbeek"})
+
+
 def test_boucle_plusieurs_outils():
     """La boucle enchaîne plusieurs outils avant de répondre (agent situation)."""
     s = obtenir_session()

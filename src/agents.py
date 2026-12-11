@@ -140,7 +140,45 @@ CHAMPS_PROFIL = Literal["prenom", "nom", "commune", "situation_familiale", "nb_e
                         "logement", "statut", "sources_de_revenus", "age"]
 
 
-def construire_outils(session, contexte, langue_reponse):
+def commune_donnee_par_la_personne(commune, session, message):
+    """
+    Vrai si la personne a vraiment donné cette commune : dans le profil, dans
+    son message actuel ou dans un de ses messages précédents.
+
+    Garde-fou contre un argument inventé : à « je voudrais un rendez-vous au
+    CPAS », sans commune, le modèle appelait trouver_cpas_competent("Bruxelles")
+    et donnait les coordonnées du CPAS de la Ville de Bruxelles, alors que le
+    CPAS compétent dépend de la commune où la personne habite.
+    """
+    cible = _normaliser(commune)
+    if not cible:
+        return False
+    # Formes acceptées : le nom complet (« molenbeek saint jean ») et son
+    # premier mot s'il est distinctif (« molenbeek ») : la personne écrit
+    # souvent le nom court, le modèle le nom officiel.
+    formes = {cible}
+    premier = cible.split()[0]
+    if len(premier) >= 4 and premier != "saint":
+        formes.add(premier)
+    if _normaliser(session.profil.get("commune") or "") in formes | {cible}:
+        return True
+    textes = [message] + [e.get("question", "") for e in session.historique]
+    # Espaces autour : « Jette » ne doit pas être trouvé dans « jetteur ».
+    return any(f" {f} " in f" {_normaliser(t)} " for t in textes for f in formes)
+
+
+def chercher_cpas(commune):
+    """Ligne de data/cpas_bruxelles.csv pour cette commune, ou None.
+    Nom exact d'abord, puis nom court s'il ne désigne qu'une commune
+    (« Molenbeek » → Molenbeek-Saint-Jean ; « Woluwe » est ambigu → None)."""
+    cle = _normaliser(commune)
+    if cle in CPAS:
+        return CPAS[cle]
+    candidates = [l for k, l in CPAS.items() if k.startswith(cle + " ")]
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def construire_outils(session, contexte, langue_reponse, message=""):
     profil = session.profil
 
     def _chercher(question_fr, langue):
@@ -201,9 +239,15 @@ def construire_outils(session, contexte, langue_reponse):
 
     @tool
     def trouver_cpas_competent(commune: str) -> str:
-        """Donne le CPAS de la commune indiquée (Région de Bruxelles-Capitale)
-        et ses coordonnées si elles sont connues."""
-        ligne = CPAS.get(_normaliser(commune))
+        """Donne le CPAS de la commune où la personne habite (Région de
+        Bruxelles-Capitale) et ses coordonnées si elles sont connues.
+        N'appelle cet outil qu'avec une commune que la personne a donnée.
+        Si tu ne la connais pas, demande-la-lui au lieu de la deviner."""
+        if not commune_donnee_par_la_personne(commune, session, message):
+            return json.dumps({"trouve": False, "message":
+                "Commune inconnue : la personne n'a pas dit où elle habite. "
+                "Demande-lui sa commune, ne la devine pas."}, ensure_ascii=False)
+        ligne = chercher_cpas(commune)
         if not ligne:
             return json.dumps({"trouve": False, "message":
                 f"« {commune} » n'est pas une des 19 communes de la Région bruxelloise."},
@@ -364,7 +408,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
         raise ValueError(f"Agent inconnu : {nom}")
     llm = llm or get_llm_agent()
     contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None}
-    outils = construire_outils(session, contexte, langue)[nom]
+    outils = construire_outils(session, contexte, langue, message)[nom]
 
     systeme, version = charger_prompt_agent(nom)
     agent = create_react_agent(llm, outils,
