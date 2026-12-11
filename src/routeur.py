@@ -30,10 +30,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from generate import get_llm, get_llm_traduction, load_prompt, log_call
+from memoire import pose_une_question
 
 # v1 : prompts/routeur.yaml (12/15 sur test_routeur.py)
 # v2 : questions/situation mieux séparés, exemples (voir l'en-tête du fichier)
-PROMPT_ROUTEUR = Path("prompts/routeur_v2.yaml")
+# v3 : + jugement d'urgence dans le même appel (voir l'en-tête du fichier)
+PROMPT_ROUTEUR = Path("prompts/routeur_v3.yaml")
 CLASSES = ("questions", "situation", "lettre", "hors_sujet")
 
 # Au plus ce nombre de mots pour être une « réponse courte » (« Jette »,
@@ -50,30 +52,44 @@ class ClassementMessage(BaseModel):
         description="Agent qui doit traiter le message, ou hors_sujet."
     )
     raison: str = Field(description="Une phrase courte qui justifie le choix (pour les logs).")
+    # LLM-as-a-judge de l'urgence. Valeur par défaut « aucune » : si le modèle
+    # oublie le champ, le JSON reste valide (les mots-clés de app.py restent
+    # de toute façon le premier filet de sécurité).
+    urgence: Literal["aucune", "vie", "danger", "rue"] = Field(
+        default="aucune",
+        description="Urgence signalée par le message : vie, danger, rue, ou aucune.",
+    )
 
 
 # 2. Réponse courte à une question de l'assistant : décidée par le code
 def est_reponse_courte(message, derniere_reponse):
     """
-    Vrai si la dernière réponse de l'assistant était une question (elle se
-    termine par « ? ») et que le message est très court.
+    Vrai si la dernière réponse de l'assistant posait une question (un « ? »
+    dans ses dernières lignes, voir memoire.pose_une_question) et que le
+    message est très court.
     Exemple : « Dans quelle commune habitez-vous ? » → « Jette ».
 
     Pourquoi dans le code et pas seulement dans le prompt : avec la v1,
     Ministral 3B classait « Jette » et « Sam Dupont » hors sujet malgré la
     règle écrite dans le prompt. Seul, un nom propre ressemble à du hors
-    sujet ; la règle de code ne dépend pas du modèle. En plus, elle évite
-    un appel au LLM (moins de tokens, moins d'énergie).
+    sujet ; la règle de code ne dépend pas du modèle.
+
+    Depuis la v3, la règle ne saute plus l'appel au LLM : « je veux mourir »
+    fait 3 mots et doit quand même être jugé pour l'urgence. Elle sert
+    seulement à garder l'agent actuel (voir router_complet).
     """
-    if not derniere_reponse or not derniere_reponse.rstrip().endswith("?"):
+    if not pose_une_question(derniere_reponse):
         return False
     return len(message.split()) <= MOTS_REPONSE_COURTE
 
 
 # 3. Le routeur
-def router(message, agent_actuel="questions", derniere_reponse="", llm=None):
+def router_complet(message, agent_actuel="questions", derniere_reponse="", llm=None):
     """
-    Renvoie la classe du message : "questions", "situation", "lettre" ou "hors_sujet".
+    Un seul appel au LLM, qui renvoie deux décisions :
+        (classe, urgence)
+        classe  : "questions", "situation", "lettre" ou "hors_sujet"
+        urgence : "aucune", "vie", "danger" ou "rue"
 
     message          : le message de la personne, tel qu'elle l'a écrit.
     agent_actuel     : le menu choisi sur le site (ou le dernier agent utilisé).
@@ -82,30 +98,10 @@ def router(message, agent_actuel="questions", derniere_reponse="", llm=None):
     llm              : modèle à utiliser. Par défaut, le modèle des appels
                        courts (TRADUCTION_MODEL s'il est défini, sinon LLM_MODEL).
 
-    En cas de problème (JSON invalide), on garde l'agent actuel : mieux vaut
-    laisser l'agent répondre que dire à tort « hors sujet ».
+    En cas de JSON invalide : agent actuel et urgence « aucune ». Mieux vaut
+    laisser l'agent répondre que dire à tort « hors sujet » ; pour l'urgence,
+    les mots-clés de app.py ont déjà été vérifiés avant.
     """
-    # Étape 1 : réponse courte à une question de l'assistant → on reste chez
-    # l'agent actuel, sans appeler le LLM. On le logge quand même (0 token),
-    # pour compter les appels évités dans le bilan d'impact.
-    if est_reponse_courte(message, derniere_reponse):
-        log_call({
-            "date": datetime.now(timezone.utc).isoformat(),
-            "etape": "routeur",
-            "modele": None,
-            "prompt_version": "regle_reponse_courte",
-            "question": message,
-            "agent_actuel": agent_actuel,
-            "classe": agent_actuel,
-            "raison": "réponse courte à une question de l'assistant (règle du code)",
-            "erreur_format": False,
-            "tokens_entree": 0,
-            "tokens_sortie": 0,
-            "latence_s": 0.0,
-        })
-        return agent_actuel
-
-    # Étape 2 : sinon, classement par le LLM (sortie structurée)
     llm = llm or get_llm_traduction(get_llm())
     template, version = load_prompt(PROMPT_ROUTEUR)
     chaine = template | llm.with_structured_output(ClassementMessage, include_raw=True)
@@ -121,6 +117,14 @@ def router(message, agent_actuel="questions", derniere_reponse="", llm=None):
     brut, parsed = sortie["raw"], sortie["parsed"]
     usage = getattr(brut, "usage_metadata", None) or {}
     classe = parsed.classe if parsed else agent_actuel
+    urgence = parsed.urgence if parsed else "aucune"
+
+    # Réponse courte à une question de l'assistant (« Jette ») : on garde
+    # l'agent actuel, quoi qu'ait dit le modèle pour la classe. Le jugement
+    # d'urgence, lui, est gardé.
+    regle_courte = est_reponse_courte(message, derniere_reponse)
+    if regle_courte:
+        classe = agent_actuel
 
     # Même format de log que les autres étapes : cet appel compte dans le
     # coût (tokens, latence) et donc dans l'impact environnemental.
@@ -132,10 +136,17 @@ def router(message, agent_actuel="questions", derniere_reponse="", llm=None):
         "question": message,
         "agent_actuel": agent_actuel,
         "classe": classe,
+        "urgence": urgence,
+        "regle_reponse_courte": regle_courte,
         "raison": parsed.raison if parsed else None,
         "erreur_format": parsed is None,
         "tokens_entree": usage.get("input_tokens"),
         "tokens_sortie": usage.get("output_tokens"),
         "latence_s": round(latence, 3),
     })
-    return classe
+    return classe, urgence
+
+
+def router(message, agent_actuel="questions", derniere_reponse="", llm=None):
+    """Seulement la classe (utilisé par les tests de routage)."""
+    return router_complet(message, agent_actuel, derniere_reponse, llm)[0]
