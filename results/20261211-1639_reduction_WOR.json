@@ -1,0 +1,32 @@
+{
+  "zone": "WOR",
+  "perimetre": "appel de rédaction seulement (generate)",
+  "configurations": [
+    {
+      "fichier": "20261211-1547_ministral-3b-latest_dev_k4.jsonl",
+      "modele": "ministral-3b-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 1,
+      "precision_citations": 0.682,
+      "couverture_faits": 0.827,
+      "latence_moyenne_s": 0.625,
+      "mwh_par_question": 4.20899890971195,
+      "mgco2e_par_question": 2.0088691006592705,
+      "cout_par_question": 0.0001252357142857143
+    },
+    {
+      "fichier": "20261211-1547_mistral-small-latest_dev_k4.jsonl",
+      "modele": "mistral-small-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 1,
+      "precision_citations": 0.742,
+      "couverture_faits": 0.827,
+      "latence_moyenne_s": 1.451,
+      "mwh_par_question": 26.231870082072607,
+      "mgco2e_par_question": 12.764223754794005,
+      "cout_par_question": 0.00019470142857142857
+    }
+  ]
+}
