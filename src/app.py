@@ -216,6 +216,14 @@ def ask(demande: Demande):
         if session.tache_en_cours:
             classe = session.tache_en_cours
 
+        # Juste après un brouillon de lettre, « hors sujet » est souvent une
+        # question sur cette lettre formulée indirectement (vu en test :
+        # « I don't speak French, explain me the mail, I can't sign something
+        # I don't understand »). On laisse l'agent lettre juger : il traduit
+        # le brouillon, ou rend la main et le message hors sujet s'affiche.
+        elif classe == "hors_sujet" and session.agent == "lettre" and session.documents_produits:
+            classe = "lettre"
+
         r = traiter(classe, question, session, langue)
 
         # Passage de relais : l'agent a rendu la main. On prend la classe que
