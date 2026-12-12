@@ -60,12 +60,21 @@
   .onglets button[aria-selected="true"] { color: var(--encre); background: var(--panneau); font-weight: 700; }
 
   /* Vue démo */
-  .demo {
-    display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 3rem;
-    max-width: 1180px; margin: 0 auto; padding: 2.5rem 2rem 3rem;
+  .demo { max-width: 820px; margin: 0 auto; padding: 2.5rem 2rem 3rem; }
+
+  /* Formulaire d'accueil / Mon profil */
+  .accueil-profil h1 { font-size: var(--t-titre1); margin-bottom: 0.75rem; }
+  .aide-profil { color: var(--gris); max-width: 60ch; margin: 0 0 1.5rem; }
+  .grille-profil { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.25rem; }
+  .grille-profil label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 700; font-size: var(--t-petit); }
+  .grille-profil input[type="text"] {
+    font: inherit; font-weight: 400; padding: 0.55rem 0.6rem; border: 1px solid var(--trait);
+    border-radius: 6px; background: white; color: var(--encre);
   }
-  .profil { position: sticky; top: 5.5rem; align-self: start; }
-  .profil h2 { font-size: var(--t-titre3); margin-bottom: 1rem; }
+  .grille-profil select { font-weight: 400; }
+  .pleine-largeur { grid-column: 1 / -1; }
+  .actions-profil { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .erreur-profil { color: #a4262c; margin: 0; }
   fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
   legend { font-weight: 700; margin-bottom: 0.5rem; padding: 0; }
   .choix { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; cursor: pointer; }
@@ -76,14 +85,14 @@
   }
   .aide { color: var(--gris); font-size: var(--t-petit); margin: 0.5rem 0 0; }
   .rappel {
-    border-top: 1px solid var(--trait); padding-top: 1.25rem; margin-top: 0.5rem;
+    border-top: 1px solid var(--trait); padding-top: 1rem; margin-top: 1.5rem;
     color: var(--gris); font-size: var(--t-petit);
   }
   .rappel p { margin: 0 0 0.6rem; }
   .bascule { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; margin-top: 1rem; font-size: var(--t-petit); }
   .bascule input { width: 1.05rem; height: 1.05rem; accent-color: var(--bic); margin: 0; }
 
-  .principal { min-width: 0; max-width: 760px; }
+  .principal { min-width: 0; }
   .accueil h1 { font-size: var(--t-titre1); max-width: 16ch; margin-bottom: 0.75rem; }
   .accueil p { color: var(--gris); max-width: 58ch; margin: 0 0 2rem; }
 
@@ -224,9 +233,8 @@
 
   @media (max-width: 860px) {
     .entete { padding: 0.85rem 1rem; }
-    .demo { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem 1rem 2rem; }
-    .profil { position: static; order: 2; }
-    .principal { order: 1; }
+    .demo { padding: 1.5rem 1rem 2rem; }
+    .grille-profil { grid-template-columns: 1fr; }
     .accueil h1, .projet h1 { font-size: var(--t-titre2); }
     .projet { padding: 2rem 1rem 3rem; }
     .deux-colonnes { grid-template-columns: 1fr; }
@@ -248,35 +256,91 @@
 
 <!-- Vue 1 : démo de l'agent -->
 <main id="vue-demo" role="tabpanel" aria-labelledby="tab-demo" class="demo">
-  <aside class="profil" aria-label="Profil de la personne">
-    <h2>Qui pose la question ?</h2>
-    <fieldset>
-      <legend>Situation</legend>
-      <label class="choix"><input type="radio" name="public" value="général" checked> Une personne en général</label>
-      <label class="choix"><input type="radio" name="public" value="étudiant"> Un étudiant ou une étudiante</label>
-      <label class="choix"><input type="radio" name="public" value="sans-abri"> Une personne sans abri</label>
-    </fieldset>
-    <fieldset>
-      <legend><label for="commune">Commune</label></legend>
-      <select id="commune">
-        <option value="">Je ne sais pas ou autre</option>
-        <option>Anderlecht</option><option>Auderghem</option><option>Berchem-Sainte-Agathe</option>
+
+  <div class="principal">
+    <!-- Formulaire d'accueil (facultatif) : les réponses vont dans le profil de
+         la session (/api/profil), oubliées à la fin. Le même formulaire sert
+         pour « Mon profil », prérempli avec ce que l'agent sait (/api/session). -->
+    <section class="accueil-profil" id="accueil-profil" aria-labelledby="titre-profil">
+      <h1 id="titre-profil">Pour mieux vous aider</h1>
+      <p class="aide-profil" id="texte-profil">Quelques informations sur votre situation, si vous le souhaitez. Elles servent seulement pendant cette conversation et sont oubliées ensuite. Vous pouvez aussi passer : l'agent vous posera ses questions au fur et à mesure.</p>
+      <form id="form-profil" class="grille-profil">
+        <label>Prénom (facultatif)
+          <input type="text" id="p-prenom" maxlength="100" autocomplete="given-name">
+        </label>
+        <label>Commune où vous habitez
+          <select id="p-commune">
+            <option value="">Je ne sais pas ou autre</option>
+            <option>Anderlecht</option><option>Auderghem</option><option>Berchem-Sainte-Agathe</option>
         <option>Bruxelles</option><option>Etterbeek</option><option>Evere</option><option>Forest</option>
         <option>Ganshoren</option><option>Ixelles</option><option>Jette</option><option>Koekelberg</option>
         <option>Molenbeek-Saint-Jean</option><option>Saint-Gilles</option><option>Saint-Josse-ten-Noode</option>
         <option>Schaerbeek</option><option>Uccle</option><option>Watermael-Boitsfort</option>
         <option>Woluwe-Saint-Lambert</option><option>Woluwe-Saint-Pierre</option>
-      </select>
-      <p class="aide">Des documents propres à la commune existent pour Anderlecht, Etterbeek et Jette. Pour les autres, l'agent utilise les règles valables partout.</p>
-    </fieldset>
-    <div class="rappel">
-      <p>L'agent donne des informations, il ne prend aucune décision. Seul le CPAS décide, après avoir examiné votre situation.</p>
-      <p>Aucune question n'est conservée après la fermeture de la page.</p>
-      <label class="bascule"><input type="checkbox" id="technique"> Afficher les détails techniques</label>
-    </div>
-  </aside>
+          </select>
+        </label>
+        <label>Situation familiale
+          <select id="p-situation_familiale">
+            <option value="">Je préfère ne pas répondre</option>
+            <option>seule ou seul</option>
+            <option>en couple</option>
+            <option>seule ou seul avec enfant(s)</option>
+            <option>en couple avec enfant(s)</option>
+          </select>
+        </label>
+        <label>Enfants à charge
+          <select id="p-nb_enfants">
+            <option value="">Je préfère ne pas répondre</option>
+            <option>0</option>
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5 ou plus</option>
+          </select>
+        </label>
+        <label>Situation
+          <select id="p-statut">
+            <option value="">Je préfère ne pas répondre</option>
+            <option>étudiant ou étudiante</option>
+            <option>travail</option>
+            <option>chômage</option>
+            <option>maladie ou invalidité</option>
+            <option>pension</option>
+            <option>sans revenu</option>
+            <option>autre</option>
+          </select>
+        </label>
+        <label>Logement
+          <select id="p-logement">
+            <option value="">Je préfère ne pas répondre</option>
+            <option>locataire</option>
+            <option>propriétaire</option>
+            <option>hébergé chez quelqu'un</option>
+            <option>sans logement</option>
+          </select>
+        </label>
+        <label>Revenus actuels
+          <select id="p-sources_de_revenus">
+            <option value="">Je préfère ne pas répondre</option>
+            <option>salaire</option>
+            <option>allocations de chômage</option>
+            <option>allocations de maladie</option>
+            <option>revenu d'intégration</option>
+            <option>aucun</option>
+            <option>autre</option>
+          </select>
+        </label>
+        <p class="aide pleine-largeur">Ne donnez jamais votre numéro de registre national ni votre numéro de compte.</p>
+        <p class="erreur-profil pleine-largeur" id="p-erreur" hidden></p>
+        <div class="actions-profil pleine-largeur">
+          <button class="bouton" type="submit" id="p-valider">Commencer</button>
+          <button class="bouton secondaire" type="button" id="p-passer">Passer pour l'instant</button>
+        </div>
+      </form>
+    </section>
 
-  <div class="principal">
+    <div id="conversation" hidden>
     <!-- Choix de l'agent : chaque bouton envoie les messages à un agent différent (agents.py) -->
     <div class="agents" id="agents" role="radiogroup" aria-label="Que voulez-vous faire ?">
       <button type="button" role="radio" data-agent="questions" aria-checked="true">Poser une question<span>ou comprendre un courrier</span></button>
@@ -299,12 +363,18 @@
         <label class="bouton secondaire fichier" title="Joindre la photo d'un courrier reçu">Photo
           <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,application/pdf">
         </label>
+        <button class="bouton secondaire" type="button" id="mon-profil">Mon profil</button>
         <button class="bouton secondaire" type="button" id="nouvelle">Nouvelle conversation</button>
       </div>
     </form>
     <div id="suggestions">
       <div class="exemples" id="exemples" aria-label="Exemples de questions"></div>
       <p class="compteur" id="corpus-info"></p>
+    </div>
+    <div class="rappel">
+      <p>L'agent donne des informations, il ne prend aucune décision. Seul le CPAS décide, après avoir examiné votre situation. Rien n'est conservé après la fin de la conversation.</p>
+      <label class="bascule"><input type="checkbox" id="technique"> Afficher les détails techniques</label>
+    </div>
     </div>
   </div>
 </main>
@@ -422,16 +492,72 @@ function miseEnForme(texte) {
   return sur.split(/\n{2,}/).map((bloc) => `<p>${bloc.replace(/\n/g, "<br>")}</p>`).join("");
 }
 
-function libellePublic(p) {
-  return { "général": "Personne en général", "étudiant": "Étudiant ou étudiante", "sans-abri": "Personne sans abri" }[p] || p;
+// Formulaire d'accueil et « Mon profil »
+const CHAMPS_PROFIL = ["prenom", "commune", "situation_familiale", "nb_enfants",
+                       "statut", "logement", "sources_de_revenus"];
+
+// Affiche le formulaire (enEdition : « Mon profil », prérempli) ou la conversation.
+function afficherFormulaire(visible, enEdition = false) {
+  $("accueil-profil").hidden = !visible;
+  $("conversation").hidden = visible;
+  $("p-erreur").hidden = true;
+  $("p-valider").textContent = enEdition ? "Enregistrer" : "Commencer";
+  $("p-passer").textContent = enEdition ? "Fermer" : "Passer pour l'instant";
+  $("titre-profil").textContent = enEdition ? "Mon profil" : "Pour mieux vous aider";
+  $("texte-profil").textContent = enEdition
+    ? "Ce que l'agent sait de vous pour cette conversation : vos réponses et ce qu'il a retenu de vos messages. Corrigez ou effacez ce que vous voulez. Tout est oublié à la fin de la conversation."
+    : "Quelques informations sur votre situation, si vous le souhaitez. Elles servent seulement pendant cette conversation et sont oubliées ensuite. Vous pouvez aussi passer : l'agent vous posera ses questions au fur et à mesure.";
+  if (!visible) champ.focus();
 }
 
-function profilCourant() {
-  return {
-    public: document.querySelector('input[name="public"]:checked').value,
-    commune: $("commune").value || null,
-  };
+// Remplit un champ, en ajoutant l'option si l'agent a retenu une valeur
+// qui n'est pas dans la liste (ex. « seule avec 2 enfants »).
+function remplirChamp(nom, valeur) {
+  const el = $("p-" + nom);
+  valeur = valeur || "";
+  if (el.tagName === "SELECT" && valeur && ![...el.options].some((o) => o.value === valeur)) {
+    el.add(new Option(valeur, valeur));
+  }
+  el.value = valeur;
 }
+
+$("form-profil").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const donnees = { session_id: sessionId };
+  for (const nom of CHAMPS_PROFIL) donnees[nom] = $("p-" + nom).value.trim() || null;
+  try {
+    const rep = await fetch("/api/profil", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(donnees),
+    });
+    const r = await rep.json();
+    if (r.session_id) sessionId = r.session_id;
+    if (!rep.ok) {
+      $("p-erreur").textContent = r.erreur || "Ces informations n'ont pas pu être enregistrées.";
+      $("p-erreur").hidden = false;
+      return;
+    }
+    afficherFormulaire(false);
+  } catch (err) {
+    $("p-erreur").textContent = "Le serveur est injoignable.";
+    $("p-erreur").hidden = false;
+  }
+});
+
+$("p-passer").addEventListener("click", () => afficherFormulaire(false));
+
+// « Mon profil » : le formulaire, prérempli avec ce que la session contient,
+// y compris ce que l'agent a enregistré pendant la conversation.
+$("mon-profil").addEventListener("click", async () => {
+  for (const nom of CHAMPS_PROFIL) remplirChamp(nom, "");
+  if (sessionId) {
+    try {
+      const r = await (await fetch("/api/session/" + encodeURIComponent(sessionId))).json();
+      sessionId = r.session_id;
+      for (const nom of CHAMPS_PROFIL) remplirChamp(nom, r.profil[nom]);
+    } catch (err) { /* formulaire vide : on peut quand même le remplir */ }
+  }
+  afficherFormulaire(true, true);
+});
 
 // Onglets
 function afficherVue(nom) {
@@ -662,7 +788,9 @@ $("nouvelle").addEventListener("click", async () => {
   fil.innerHTML = "";
   $("accueil").hidden = false;
   $("suggestions").hidden = false;
-  champ.focus();
+  // Nouvelle conversation : le formulaire d'accueil revient, vide.
+  for (const nom of CHAMPS_PROFIL) remplirChamp(nom, "");
+  afficherFormulaire(true);
 });
 
 // Message d'erreur avec un bouton « Réessayer » qui renvoie la même question.
@@ -703,13 +831,11 @@ async function poser() {
 
 // afficherQuestion : false quand la question est déjà affichée avec la photo.
 async function poserMessage(question, afficherQuestion) {
-  const profil = profilCourant();
 
   $("accueil").hidden = true;
   $("suggestions").hidden = true;
-  const precision = [libellePublic(profil.public), profil.commune].filter(Boolean).join(", ");
   if (afficherQuestion) {
-    ajouter(`<div class="question-utilisateur" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
+    ajouter(`<div class="question-utilisateur" dir="auto">${echapper(question)}</div>`);
   }
   champ.value = ""; champ.style.height = "auto";
   bouton.disabled = true; bouton.textContent = "Recherche…";
@@ -720,7 +846,7 @@ async function poserMessage(question, afficherQuestion) {
     const rep = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, ...profil, session_id: sessionId, agent: agentCourant }),
+      body: JSON.stringify({ question, session_id: sessionId, agent: agentCourant }),
     });
     const r = await rep.json();
     attente.remove();

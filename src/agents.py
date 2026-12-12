@@ -121,6 +121,16 @@ def _texte(message):
     return "".join(b.get("text", "") for b in contenu if isinstance(b, dict))
 
 
+def public_du_profil(profil):
+    """Public utilisé pour filtrer les documents (search.py), déduit du profil :
+    formulaire d'accueil (app.py) ou outil mettre_a_jour_profil."""
+    if (profil.get("statut") or "").lower().startswith("étudiant"):
+        return "étudiant"
+    if (profil.get("logement") or "").lower() == "sans logement":
+        return "sans-abri"
+    return "général"
+
+
 def charger_cpas():
     """Table « commune normalisée → coordonnées du CPAS » (data/cpas_bruxelles.csv)."""
     if not CPAS_PATH.exists():
@@ -291,6 +301,7 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         if contient_donnee_sensible(valeur):
             return "Refusé : un numéro d'identification ou de compte n'est jamais enregistré."
         profil[champ] = valeur
+        profil["public"] = public_du_profil(profil)    # filtre des documents à jour
         return f"Enregistré : {champ} = {valeur}"
 
     @tool
