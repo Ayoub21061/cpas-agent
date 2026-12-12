@@ -18,6 +18,7 @@ from pathlib import Path
 
 import agents
 import generate
+import extraction_profil
 import routeur
 from memoire import obtenir_session
 
@@ -201,6 +202,25 @@ def test_memoire_commune_dans_le_prompt():
     s.profil.update({"commune": "Jette", "numero_dossier": "2026/04512", "public": "général"})
     bloc = agents.bloc_memoire(s)
     assert "Jette" in bloc and "2026/04512" in bloc and "général" not in bloc
+
+
+def test_extraction_profil_apres_une_question():
+    """Réponse à une question de l'assistant : le profil est mis à jour par le
+    code, sans dépendre de l'agent (garde-fou registre national compris)."""
+    s = obtenir_session()
+    s.ajouter_echange("J'ai besoin d'aide", "Dans quelle commune habitez-vous ?")
+    llm = faux_llm(appel("ExtraitProfil", commune="Jette", nb_enfants="2",
+                         numero_dossier="85.07.30-033.61"))
+    trouve = extraction_profil.extraire_et_enregistrer("Jette, avec mes 2 enfants", s, llm=llm)
+    assert trouve == {"commune": "Jette", "nb_enfants": "2"}
+    assert s.profil["commune"] == "Jette" and "numero_dossier" not in s.profil
+
+
+def test_pas_d_extraction_sans_question():
+    """Pas de question de l'assistant : aucun appel au LLM (économie)."""
+    s = obtenir_session()
+    s.ajouter_echange("Bonjour", "Voici les conditions du revenu d'intégration.")
+    assert extraction_profil.extraire_et_enregistrer("Merci", s, llm=faux_llm()) == {}
 
 
 def classement(classe, urgence="aucune"):

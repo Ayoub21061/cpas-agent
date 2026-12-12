@@ -25,6 +25,8 @@ file_agents = []
 file_routeur = []
 agents.get_llm_agent = lambda: file_agents.pop(0)
 app.router_complet = lambda q, agent_actuel, derniere_reponse: file_routeur.pop(0)
+# Extraction du profil : testée à part (test_agents.py), neutralisée ici.
+app.extraire_et_enregistrer = lambda message, session: {}
 
 client = TestClient(app.app)
 

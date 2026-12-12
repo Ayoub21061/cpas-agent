@@ -17,6 +17,8 @@ La page web elle-même est dans web/index.html.
 Trajet d'un message dans /api/ask :
     1. session retrouvée ou créée, langue détectée          (memoire.py, langue.py)
     2. urgence ? mots-clés, sans LLM → contacts humains      (ce fichier)
+    2b. réponse à une question de l'assistant ?
+       → infos de situation relevées dans le profil          (extraction_profil.py)
     3. routeur : quel agent ou hors sujet, et urgence ?      (routeur.py)
        1 appel LLM ; urgence → contacts humains
     4. l'agent choisi tourne avec ses outils                 (agents.py)
@@ -51,6 +53,7 @@ from agents import contient_donnee_sensible, executer_agent, public_du_profil
 from generate import log_call
 from langue import detecter_langue, hors_sujet, pas_de_reponse
 from memoire import obtenir_session, oublier_session
+from extraction_profil import extraire_et_enregistrer
 from routeur import router_complet
 
 import uuid
@@ -194,39 +197,37 @@ def ask(demande: Demande):
                 "sources": [], "extraits": [], "usage": None,
                 "langue": langue, "session_id": session.id}
 
-    # L'utilisateur a changé de menu lui-même : la tâche en cours est abandonnée.
-    if session.tache_en_cours and demande.agent != session.tache_en_cours:
-        session.tache_en_cours = None
-
     try:
-        # Routeur : 1 appel au LLM, toujours fait, qui renvoie la classe
-        # (quel agent, ou hors sujet) ET l'urgence.
+        # Mémoire commune : si l'assistant venait de poser une question, on
+        # relève dans la réponse les informations sur la situation (commune,
+        # enfants, statut...) et on les écrit dans le profil, avant le
+        # routeur. Ainsi elles sont retenues quel que soit l'agent choisi, et
+        # l'agent les voit déjà dans son prompt (extraction_profil.py).
+        extraire_et_enregistrer(question, session)
+
+        # Routeur : 1 appel au LLM sur CHAQUE message, qui renvoie la classe
+        # (quel agent, ou hors sujet) ET l'urgence. Il reçoit le menu actuel
+        # et la dernière réponse de l'assistant : si le message répond à une
+        # question de l'agent (« Sam Dupont », « Jette »), il garde l'agent.
         derniere = session.historique[-1]["reponse"] if session.historique else ""
-        agent_actuel = session.tache_en_cours or demande.agent
-        classe, urgence_llm = router_complet(question, agent_actuel=agent_actuel,
+        classe, urgence_llm = router_complet(question, agent_actuel=demande.agent,
                                              derniere_reponse=derniere)
 
         # Urgence jugée par le LLM (formulations que les mots-clés ratent,
         # « je veux mourir ») : même réponse que pour les mots-clés.
         if urgence_llm != "aucune":
-            session.tache_en_cours = None
             return {"urgence": urgence_llm, "reponse": None, "trouve": False,
                     "sources": [], "extraits": [], "usage": None,
                     "langue": langue, "session_id": session.id}
 
-        # Tâche en cours : l'agent attend la réponse à sa question, le message
-        # lui revient, quoi qu'ait dit le routeur. S'il n'est pas concerné, il
-        # rendra la main lui-même (outil rendre_la_main).
         classe_routeur = classe          # gardée pour un éventuel relais
-        if session.tache_en_cours:
-            classe = session.tache_en_cours
 
         # Juste après un brouillon de lettre, « hors sujet » est souvent une
         # question sur cette lettre formulée indirectement (vu en test :
         # « I don't speak French, explain me the mail, I can't sign something
         # I don't understand »). On laisse l'agent lettre juger : il traduit
         # le brouillon, ou rend la main et le message hors sujet s'affiche.
-        elif classe == "hors_sujet" and session.agent == "lettre" and session.documents_produits:
+        if classe == "hors_sujet" and session.agent == "lettre" and session.documents_produits:
             classe = "lettre"
 
         r = traiter(classe, question, session, langue)
@@ -236,7 +237,6 @@ def ask(demande: Demande):
         # autre agent ou le hors sujet ; sinon, l'agent questions, qui sait
         # chercher dans les documents. Un seul relais par message.
         if r.get("categorie") == "transfert":
-            session.tache_en_cours = None
             premier = classe
             suivant = classe_routeur
             if suivant == premier:
@@ -245,9 +245,6 @@ def ask(demande: Demande):
             r["transfert_depuis"] = premier
             if r.get("categorie") == "transfert":      # 2e refus : on s'arrête
                 r = {**r, "reponse": pas_de_reponse(langue), "categorie": "sans_reponse"}
-
-        # Tâche en cours pour le prochain message ?
-        session.tache_en_cours = r.get("agent") if r.get("tache_en_cours") else None
     except Exception as e:  # clé API absente, index manquant, réseau...
         return JSONResponse(status_code=503, content={
             "erreur": "L'agent ne répond pas pour le moment.",
@@ -349,16 +346,20 @@ class ProfilFormulaire(BaseModel):
     # personne donne ici, l'agent situation ne le redemande pas.
     session_id: str | None = Field(default=None, max_length=64)
     prenom: str | None = Field(default=None, max_length=100)
+    age: str | None = Field(default=None, max_length=100)
     commune: str | None = Field(default=None, max_length=100)
     situation_familiale: str | None = Field(default=None, max_length=100)
     nb_enfants: str | None = Field(default=None, max_length=100)
     statut: str | None = Field(default=None, max_length=100)
     logement: str | None = Field(default=None, max_length=100)
     sources_de_revenus: str | None = Field(default=None, max_length=100)
+    # Référence du dossier au CPAS (reprise dans les lettres). Pas le numéro
+    # de registre national : refusé par contient_donnee_sensible.
+    numero_dossier: str | None = Field(default=None, max_length=40)
 
 
-CHAMPS_FORMULAIRE = ("prenom", "commune", "situation_familiale", "nb_enfants",
-                     "statut", "logement", "sources_de_revenus")
+CHAMPS_FORMULAIRE = ("prenom", "age", "commune", "situation_familiale", "nb_enfants",
+                     "statut", "logement", "sources_de_revenus", "numero_dossier")
 
 
 @app.post("/api/profil")
@@ -402,7 +403,6 @@ def lire_session(session_id: str):
                        "expediteur": (d.get("explication") or {}).get("expediteur")}
                       for d in session.documents],
         "lettres": [l["objet"] for l in session.documents_produits],
-        "tache_en_cours": session.tache_en_cours,
     }
 
 
