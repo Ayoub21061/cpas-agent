@@ -6,26 +6,33 @@ Chaque agent est une boucle LangGraph (create_react_agent) :
     → le code exécute l'outil → le résultat est rendu au LLM → ...
 jusqu'à une réponse finale, ou jusqu'à la limite d'itérations (condition d'arrêt).
 
+Chaque agent n'a que les outils de SON rôle (+ rendre_la_main, outil de
+contrôle commun : « ce n'est pas pour moi ») :
+
     agent          menus du site                         outils
     ----------     ----------------------------------    ------------------------------------
     questions      questions libres + comprendre un doc  chercher_dans_documents (retour direct),
                                                          lire_document_recu, trouver_cpas_competent
-    situation      ma situation + constituer mon dossier lire_profil, mettre_a_jour_profil,
-                                                         chercher_dans_documents, trouver_cpas_competent
-    lettre         écrire une lettre                     lire_profil, chercher_dans_documents,
-                                                         rediger_lettre, lire_brouillon,
+    situation      ma situation + constituer mon dossier mettre_a_jour_profil,
+                                                         chercher_dans_documents
+    lettre         écrire une lettre                     rediger_lettre, lire_brouillon,
                                                          traduire_brouillon
 
+La MÉMOIRE, elle, est commune : la Session (memoire.py) garde le profil,
+l'historique et les documents reçus. Le profil est donné aux trois agents
+dans leur prompt système (bloc_memoire), pas par un outil : lire la mémoire
+n'est pas une action propre à un rôle. Seul l'agent situation l'écrit.
+
 Pourquoi trois agents et pas un seul avec tous les outils :
-  - chaque agent a un prompt court, propre à sa tâche (règles de sortie
-    différentes : réponse citée, liste de documents, brouillon de lettre) ;
-  - chaque agent ne voit que ses outils : seul l'agent questions lit le
-    document envoyé par la personne, seul l'agent situation modifie le profil,
+  - consignes différentes, parfois contradictoires : répondre tout de suite
+    en citant (questions), poser des questions et rester prudent
+    (situation), écrire en français sans recopier la lettre (lettre) ;
+  - droits d'écriture séparés : seul l'agent situation modifie le profil,
     seul l'agent lettre produit un brouillon (moindre privilège) ;
-  - moins de tokens par appel : le prompt ne décrit que 3 ou 4 outils.
-L'agent est choisi AVANT, par le routeur (routeur.py, appelé dans app.py).
-Les trois agents partagent la même Session (memoire.py) : profil, historique,
-documents reçus. Passer d'un agent à l'autre ne fait donc rien oublier.
+  - moins de tokens par appel : le prompt ne décrit que 3 à 4 outils.
+L'agent est choisi AVANT, par le routeur (routeur.py, appelé dans app.py),
+sur chaque message. Un agent qui reçoit une demande hors de son rôle rend
+la main (rendre_la_main) et un autre agent prend le relais.
 
 Qui décide quoi :
   - le LLM décide : quel outil appeler, avec quels arguments, ou répondre ;
@@ -64,7 +71,7 @@ warnings.filterwarnings("ignore", message=".*create_react_agent has been moved.*
 from generate import (get_llm, get_llm_agent, get_llm_traduction, load_prompt, log_call,
                       repondre_depuis_documents)
 from langue import detecter_langue, nom_langue, pas_de_reponse
-from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT, pose_une_question
+from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT
 
 AGENTS = ("questions", "situation", "lettre")
 # PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
@@ -73,8 +80,8 @@ AGENTS = ("questions", "situation", "lettre")
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v2.yaml"),
-    "situation": Path("prompts/agent_situation_v2.yaml"),
-    "lettre": Path("prompts/agent_lettre_v3.yaml"),
+    "situation": Path("prompts/agent_situation_v3.yaml"),
+    "lettre": Path("prompts/agent_lettre_v4.yaml"),
 }
 
 CPAS_PATH = Path("data/cpas_bruxelles.csv")
@@ -84,7 +91,7 @@ PROMPT_TRADUCTION_LETTRE = Path("prompts/traduction_lettre.yaml")
 # demandent des outils), puis un dernier appel pour répondre.
 # Un tour peut demander plusieurs outils à la fois (ex. deux
 # mettre_a_jour_profil) : la limite compte les tours, pas les outils.
-# Mesuré : avec 4 tours, l'agent situation (lire_profil, enregistrer,
+# Mesuré : avec 4 tours, l'agent situation (lire le profil, enregistrer,
 # trouver_cpas, chercher) n'avait plus de tour pour rédiger sa réponse.
 # LangGraph compte les « super-étapes » : 1 appel au LLM + 1 exécution
 # d'outil = 2 étapes, plus le dernier appel au LLM qui répond, plus l'étape
@@ -150,7 +157,7 @@ CPAS = charger_cpas()
 # explique quand et comment l'utiliser.
 
 CHAMPS_PROFIL = Literal["prenom", "nom", "commune", "situation_familiale", "nb_enfants",
-                        "logement", "statut", "sources_de_revenus", "age"]
+                        "logement", "statut", "sources_de_revenus", "age", "numero_dossier"]
 
 
 def commune_donnee_par_la_personne(commune, session, message):
@@ -277,12 +284,6 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         }, ensure_ascii=False)
 
     @tool
-    def lire_profil() -> str:
-        """Renvoie ce que l'on sait déjà de la personne (profil de la session)."""
-        connu = {k: v for k, v in profil.items() if v}
-        return json.dumps(connu, ensure_ascii=False) if connu else "Profil vide."
-
-    @tool
     def mettre_a_jour_profil(champ: CHAMPS_PROFIL, valeur: str) -> str:
         """Enregistre une information sur la situation de la personne, pour ne
         pas la lui redemander. Un appel par information. Champs :
@@ -291,7 +292,8 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         nb_enfants ; logement (TYPE de logement : locataire, propriétaire,
         hébergée chez quelqu'un, sans logement) ; statut (étudiant,
         travailleur, chômeur, pensionné...) ; sources_de_revenus (salaire,
-        chômage, allocations, aucun...) ; age.
+        chômage, allocations, aucun...) ; age ; numero_dossier (référence du
+        dossier au CPAS, jamais le numéro de registre national).
         N'enregistre que ce que la personne a dit, rien de déduit."""
         valeur = valeur.strip()
         # Garde-fous : longueur limitée, pas de numéro de registre national
@@ -352,7 +354,6 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         N'écrit PAS de nouvelle lettre : la lettre à envoyer reste en français."""
         if not session.documents_produits:
             return "Aucun brouillon n'a encore été rédigé dans cette conversation."
-        contexte["traduction"] = True
         llm_trad = get_llm_traduction(get_llm())
         template, version = load_prompt(PROMPT_TRADUCTION_LETTRE)
         debut = time.perf_counter()
@@ -382,17 +383,17 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         ton rôle, ou si aucun de tes outils ne permet de la réaliser (par
         exemple : on demande une lettre à un agent qui n'a pas l'outil
         rediger_lettre, ou une question générale sur le CPAS pendant
-        l'écriture d'une lettre). Un autre agent prendra le relais.
+        l'écriture d'une lettre). Appelle-le aussi si tu as cherché avec tes
+        outils sans trouver la réponse : plutôt que de répondre « je n'ai pas
+        trouvé », laisse un autre agent essayer. Un autre agent prendra le relais.
         raison : une phrase courte, en français."""
         contexte["transfert"] = raison
         return "Demande transmise à un autre agent."
 
     return {
         "questions": [chercher_direct, lire_document_recu, trouver_cpas_competent, rendre_la_main],
-        "situation": [lire_profil, mettre_a_jour_profil, chercher, trouver_cpas_competent,
-                      rendre_la_main],
-        "lettre": [lire_profil, chercher, rediger_lettre, lire_brouillon, traduire_brouillon,
-                   rendre_la_main],
+        "situation": [mettre_a_jour_profil, chercher, rendre_la_main],
+        "lettre": [rediger_lettre, lire_brouillon, traduire_brouillon, rendre_la_main],
     }
 
 
@@ -451,6 +452,20 @@ def charger_prompt_agent(nom):
     return p["system"], p["version"]
 
 
+def bloc_memoire(session):
+    """
+    Profil connu de la personne, ajouté à la fin du prompt système des trois
+    agents : c'est la mémoire commune (formulaire d'accueil + ce que l'agent
+    situation a enregistré). Entre balises : c'est une donnée, pas une
+    consigne.
+    """
+    connu = {k: v for k, v in session.profil.items() if v and k != "public"}
+    if not connu:
+        return "\n\nProfil connu de la personne : rien pour l'instant."
+    return ("\n\nProfil connu de la personne (mémoire partagée entre les agents) :\n"
+            f"<profil>\n{json.dumps(connu, ensure_ascii=False, indent=1)}\n</profil>")
+
+
 def messages_historique(historique):
     """Fenêtre glissante : les NB_ECHANGES_PROMPT derniers échanges, réponses
     raccourcies (même stratégie que la reformulation, memoire.py)."""
@@ -475,12 +490,13 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     if nom not in AGENTS:
         raise ValueError(f"Agent inconnu : {nom}")
     llm = llm or get_llm_agent()
-    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None, "traduction": False}
+    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None}
     outils = construire_outils(session, contexte, langue, message)[nom]
 
     systeme, version = charger_prompt_agent(nom)
     agent = create_react_agent(llm, outils,
-                               prompt=SystemMessage(systeme.format(langue=nom_langue(langue))))
+                               prompt=SystemMessage(systeme.format(langue=nom_langue(langue))
+                                                    + bloc_memoire(session)))
 
     journal = JournalAgent(nom, version, message)
     entree = {"messages": messages_historique(session.historique) + [HumanMessage(message)]}
@@ -509,7 +525,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
                 "extraits": extraits or [], "usage": usage, "langue": langue,
                 "question_recherche": None, "categorie": categorie, "agent": nom,
                 "outils_appeles": outils_appeles, "lettres": contexte["lettres"],
-                "transfert": contexte["transfert"], "tache_en_cours": False}
+                "transfert": contexte["transfert"]}
 
     # Limite atteinte (ou rien produit) : message fixe, et pas de sources,
     # puisque la réponse affichée ne s'appuie sur aucune d'elles.
@@ -545,14 +561,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     # « trouvé » si l'agent s'est appuyé sur au moins un outil ; une question
     # posée à la personne (pas encore d'outil de recherche) compte aussi comme
     # une réponse normale de l'agent.
-    r = resultat(texte, True, "repondu", extraits)
-    # Tâche en cours : l'agent pose une question (il attend une information
-    # pour continuer, ex. l'objet de la lettre). Le message suivant lui
-    # reviendra directement (app.py), sans changer d'agent.
-    # Un brouillon de lettre produit = tâche terminée.
-    r["tache_en_cours"] = (pose_une_question(texte) and not contexte["lettres"]
-                           and not contexte["traduction"])
-    return r
+    return resultat(texte, True, "repondu", extraits)
 
 
 if __name__ == "__main__":

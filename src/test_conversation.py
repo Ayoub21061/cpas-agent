@@ -3,11 +3,11 @@ Test d'une conversation complète sur plusieurs messages, à travers l'API
 (app.py), SANS clé API : le routeur et les agents sont remplacés par des
 faux LLM qui jouent un scénario écrit à l'avance.
 
-Ce test vérifie la boucle d'agent sur plusieurs tours :
-  - une tâche en cours reste chez son agent, même si le routeur se trompe ;
+Ce test vérifie le trajet des messages sur plusieurs tours :
+  - le routeur choisit l'agent à chaque message ;
   - un agent qui n'a pas l'outil nécessaire rend la main, et un autre agent
     prend le relais dans le même message ;
-  - l'urgence est vérifiée à chaque message, même pendant une tâche.
+  - l'urgence est vérifiée à chaque message.
 
 Lancement, depuis la racine du dépôt :
     python src/test_conversation.py
@@ -37,28 +37,24 @@ def envoyer(message, menu, session_id=None):
 
 def test_scenario_lettre_sur_plusieurs_tours():
     # 1. Menu « Ma situation », demande de lettre. Le routeur choisit « lettre » ;
-    #    l'agent lettre lit le profil puis pose une question → tâche en cours.
+    #    l'agent lettre pose une question (le profil est dans son prompt).
     file_routeur.append(("lettre", "aucune"))
-    file_agents.append(T.faux_llm(T.appel("lire_profil"),
-                                  AIMessage(content="Quel est l'objet de la lettre ?")))
+    file_agents.append(T.faux_llm(AIMessage(content="Quel est l'objet de la lettre ?")))
     r = envoyer("Je voudrais écrire au CPAS", "situation")
     sid = r["session_id"]
-    assert r["agent"] == "lettre" and r["outils_appeles"] == ["lire_profil"]
-    assert app.obtenir_session(sid).tache_en_cours == "lettre"
+    assert r["agent"] == "lettre" and r["outils_appeles"] == []
 
-    # 2. Réponse longue. Le routeur se trompe (« situation ») : la tâche en
-    #    cours garde le message chez l'agent lettre, qui écrit le brouillon.
-    file_routeur.append(("situation", "aucune"))
+    # 2. Réponse à la question : le routeur (qui voit la question de l'agent)
+    #    garde l'agent lettre, qui écrit le brouillon.
+    file_routeur.append(("lettre", "aucune"))
     file_agents.append(T.faux_llm(
         T.appel("rediger_lettre", destinataire="CPAS de Jette", objet="Rendez-vous",
                 corps="Madame, Monsieur,\nJe souhaite un rendez-vous.\n[Nom]"),
         AIMessage(content="Voici votre brouillon.")))
-    r = envoyer("C'est pour demander un rendez-vous avec une assistante sociale, "
-                "je vis seule avec mes deux enfants", "lettre", sid)
+    r = envoyer("C'est pour demander un rendez-vous avec une assistante sociale", "lettre", sid)
     assert r["agent"] == "lettre" and len(r["lettres"]) == 1
-    assert app.obtenir_session(sid).tache_en_cours is None     # tâche finie
 
-    # 3. Pendant une nouvelle tâche, message d'urgence : contacts, pas d'agent.
+    # 3. Message d'urgence : contacts, pas d'agent.
     file_routeur.append(("lettre", "vie"))
     r = envoyer("je n'en peux plus de tout ça", "lettre", sid)
     assert r["urgence"] == "vie" and r["reponse"] is None
@@ -99,18 +95,6 @@ def test_scenario_relais_entre_agents():
     r = envoyer("Combien de temps le CPAS a-t-il pour décider ?", "situation")
     assert r["transfert_depuis"] == "situation" and r["agent"] == "questions"
     assert r["trouve"]
-
-
-def test_changement_de_menu_abandonne_la_tache():
-    file_routeur.append(("lettre", "aucune"))
-    file_agents.append(T.faux_llm(AIMessage(content="Quel est l'objet de la lettre ?")))
-    sid = envoyer("Je veux écrire une lettre", "lettre")["session_id"]
-    assert app.obtenir_session(sid).tache_en_cours == "lettre"
-    # L'utilisateur clique sur « Poser une question » : la tâche est abandonnée.
-    file_routeur.append(("questions", "aucune"))
-    file_agents.append(T.faux_llm(T.appel("chercher_dans_documents", question_fr="RI ?")))
-    r = envoyer("Quelles sont les conditions du RI ?", "questions", sid)
-    assert r["agent"] == "questions"
 
 
 if __name__ == "__main__":

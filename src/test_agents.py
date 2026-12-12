@@ -82,10 +82,8 @@ def test_questions_document_puis_recherche():
 def test_situation_profil_et_garde_fou():
     """L'agent situation enregistre la commune, refuse un numéro de registre national."""
     s = obtenir_session()
-    llm = faux_llm(appel("lire_profil"),
-                   appel("mettre_a_jour_profil", champ="commune", valeur="Jette"),
+    llm = faux_llm(appel("mettre_a_jour_profil", champ="commune", valeur="Jette"),
                    appel("mettre_a_jour_profil", champ="age", valeur="85.07.30-033.61"),
-                   appel("trouver_cpas_competent", commune="jette"),
                    AIMessage(content="Vous pourriez avoir droit au revenu d'intégration."))
     r = agents.executer_agent("situation", "J'habite à Jette", s, llm=llm)
     assert s.profil.get("commune") == "Jette"
@@ -97,8 +95,7 @@ def test_lettre_brouillon():
     """L'agent lettre produit un brouillon, gardé en mémoire et renvoyé au site."""
     s = obtenir_session()
     s.profil.update({"prenom": "Sam", "nom": "Dupont"})
-    llm = faux_llm(appel("lire_profil"),
-                   appel("rediger_lettre", destinataire="CPAS de Jette", objet="Demande de rendez-vous",
+    llm = faux_llm(appel("rediger_lettre", destinataire="CPAS de Jette", objet="Demande de rendez-vous",
                          corps="Madame, Monsieur,\nJe souhaite un rendez-vous.\nSam Dupont"),
                    AIMessage(content="Voici votre brouillon. Vérifiez la date."))
     r = agents.executer_agent("lettre", "Une lettre pour un rendez-vous", s, llm=llm)
@@ -118,7 +115,7 @@ def test_lettre_traduire_le_brouillon():
     r = agents.executer_agent("lettre", "I don't understand French, what did you write?",
                               s, llm=llm, langue="en")
     assert r["outils_appeles"] == ["traduire_brouillon"]
-    assert r["reponse"] == traduction and not r["lettres"] and r["tache_en_cours"] is False
+    assert r["reponse"] == traduction and not r["lettres"]
 
 
 def test_lettre_en_anglais_refusee():
@@ -135,7 +132,7 @@ def test_lettre_en_anglais_refusee():
 def test_condition_arret():
     """Un LLM qui appelle des outils sans fin est arrêté par la limite d'itérations."""
     s = obtenir_session()
-    llm = faux_llm(*[appel("lire_profil") for _ in range(20)])
+    llm = faux_llm(*[appel("mettre_a_jour_profil", champ="age", valeur="30") for _ in range(20)])
     r = agents.executer_agent("situation", "boucle", s, llm=llm)
     assert r["categorie"] == "sans_reponse" and not r["trouve"]
 
@@ -148,44 +145,24 @@ def test_agent_rend_la_main():
     assert r["categorie"] == "transfert" and r["transfert"] and r["reponse"] is None
 
 
-def test_tache_en_cours():
-    """Question posée à la personne → tâche en cours ; brouillon produit → terminée."""
-    s = obtenir_session()
-    r = agents.executer_agent("lettre", "Une lettre", s,
-                              llm=faux_llm(AIMessage(content="Pour quel objet ?")))
-    assert r["tache_en_cours"] is True
-    r = agents.executer_agent("lettre", "Un rendez-vous", s, llm=faux_llm(
-        appel("rediger_lettre", destinataire="CPAS", objet="RDV", corps="Madame, Monsieur"),
-        AIMessage(content="Voici le brouillon. Des questions ?")))
-    assert r["tache_en_cours"] is False
-
-
-def test_question_suivie_d_une_precision():
-    """Question suivie d'une précision entre parenthèses (vu dans scenario_reel.py)."""
-    s = obtenir_session()
-    texte = "Dans quelle situation familiale vous trouvez-vous ?\n(Seule, en couple, etc.)"
-    r = agents.executer_agent("situation", "J'ai 2 enfants", s, llm=faux_llm(AIMessage(content=texte)))
-    assert r["tache_en_cours"] is True
-
-
 def test_commune_inventee_refusee():
     """Pas de commune donnée : l'outil refuse « Bruxelles » deviné par le modèle."""
     s = obtenir_session()
     outil = [t for t in agents.construire_outils(s, {"sources": [], "rag": [], "lettres": [],
                                                      "transfert": None}, "fr",
-                                                 "J'aimerais un rendez-vous au CPAS")["situation"]
+                                                 "J'aimerais un rendez-vous au CPAS")["questions"]
              if t.name == "trouver_cpas_competent"][0]
     assert '"trouve": false' in outil.invoke({"commune": "Bruxelles"})
     # Commune donnée dans le message : acceptée (accents et casse ignorés).
     outil = [t for t in agents.construire_outils(s, {"sources": [], "rag": [], "lettres": [],
                                                      "transfert": None}, "fr",
-                                                 "J'habite à schaerbeek")["situation"]
+                                                 "J'habite à schaerbeek")["questions"]
              if t.name == "trouver_cpas_competent"][0]
     assert '"trouve": true' in outil.invoke({"commune": "Schaerbeek"})
     # Nom court dans le message, nom officiel dans l'appel : accepté et trouvé.
     outil = [t for t in agents.construire_outils(s, {"sources": [], "rag": [], "lettres": [],
                                                      "transfert": None}, "fr",
-                                                 "Je vis à Molenbeek")["situation"]
+                                                 "Je vis à Molenbeek")["questions"]
              if t.name == "trouver_cpas_competent"][0]
     assert "Molenbeek-Saint-Jean" in outil.invoke({"commune": "Molenbeek-Saint-Jean"})
     assert "Molenbeek-Saint-Jean" in outil.invoke({"commune": "Molenbeek"})
@@ -194,15 +171,36 @@ def test_commune_inventee_refusee():
 def test_boucle_plusieurs_outils():
     """La boucle enchaîne plusieurs outils avant de répondre (agent situation)."""
     s = obtenir_session()
-    llm = faux_llm(appel("lire_profil"),
-                   appel("mettre_a_jour_profil", champ="nb_enfants", valeur="2"),
+    llm = faux_llm(appel("mettre_a_jour_profil", champ="nb_enfants", valeur="2"),
+                   appel("mettre_a_jour_profil", champ="commune", valeur="Jette"),
                    appel("chercher_dans_documents", question_fr="Aides pour un parent seul ?"),
-                   appel("trouver_cpas_competent", commune="Jette"),
+                   appel("chercher_dans_documents", question_fr="Documents pour le RI ?"),
                    AIMessage(content="Vous pourriez avoir droit au revenu d'intégration."))
     r = agents.executer_agent("situation", "J'ai 2 enfants, j'habite à Jette", s, llm=llm)
-    assert r["outils_appeles"] == ["lire_profil", "mettre_a_jour_profil",
-                                   "chercher_dans_documents", "trouver_cpas_competent"]
+    assert r["outils_appeles"] == ["mettre_a_jour_profil", "mettre_a_jour_profil",
+                                   "chercher_dans_documents", "chercher_dans_documents"]
     assert r["usage"]["nb_appels_agent"] == 5 and r["sources"]
+
+
+def test_chaque_agent_a_seulement_ses_outils():
+    """Outils propres à chaque rôle ; seul rendre_la_main est commun aux trois."""
+    s = obtenir_session()
+    outils = {nom: {t.name for t in liste} for nom, liste in agents.construire_outils(
+        s, {"sources": [], "rag": [], "lettres": [], "transfert": None}, "fr").items()}
+    assert outils["questions"] & outils["situation"] & outils["lettre"] == {"rendre_la_main"}
+    assert "mettre_a_jour_profil" in outils["situation"] and "mettre_a_jour_profil" not in (
+        outils["questions"] | outils["lettre"])
+    assert "rediger_lettre" in outils["lettre"] and "rediger_lettre" not in (
+        outils["questions"] | outils["situation"])
+
+
+def test_memoire_commune_dans_le_prompt():
+    """Le profil (mémoire commune) est donné aux trois agents dans leur prompt."""
+    s = obtenir_session()
+    assert "rien pour l'instant" in agents.bloc_memoire(s)
+    s.profil.update({"commune": "Jette", "numero_dossier": "2026/04512", "public": "général"})
+    bloc = agents.bloc_memoire(s)
+    assert "Jette" in bloc and "2026/04512" in bloc and "général" not in bloc
 
 
 def classement(classe, urgence="aucune"):
