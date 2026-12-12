@@ -1,0 +1,926 @@
+{
+  "date": "2026-12-12T20:15:44.066099+00:00",
+  "longueur_reponse": 300,
+  "modele_boucle": "mistral-small-latest",
+  "resume": [
+    {
+      "fenetre": 0,
+      "tokens_entree_par_appel": 1162,
+      "tokens_entree_total": 2365,
+      "nb_appels": 1.89,
+      "latence_s": 2.14,
+      "cle_utilisee": "0/9",
+      "d1": "0/3",
+      "d3": "0/3",
+      "d5": "0/3"
+    },
+    {
+      "fenetre": 2,
+      "tokens_entree_par_appel": 1261,
+      "tokens_entree_total": 3804,
+      "nb_appels": 2.78,
+      "latence_s": 3.44,
+      "cle_utilisee": "3/9",
+      "d1": "3/3",
+      "d3": "0/3",
+      "d5": "0/3"
+    },
+    {
+      "fenetre": 4,
+      "tokens_entree_par_appel": 1338,
+      "tokens_entree_total": 4344,
+      "nb_appels": 3,
+      "latence_s": 3.58,
+      "cle_utilisee": "6/9",
+      "d1": "3/3",
+      "d3": "3/3",
+      "d5": "0/3"
+    },
+    {
+      "fenetre": 6,
+      "tokens_entree_par_appel": 1389,
+      "tokens_entree_total": 4495,
+      "nb_appels": 3,
+      "latence_s": 3.43,
+      "cle_utilisee": "9/9",
+      "d1": "3/3",
+      "d3": "3/3",
+      "d5": "3/3"
+    }
+  ],
+  "lancements": [
+    {
+      "agent": "questions",
+      "distance": 1,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 895,
+      "tokens_sortie": 47,
+      "tokens_entree_par_appel": 895,
+      "latence_s": 2.789,
+      "modele": "mistral-small-latest",
+      "reponse": "D'après les extraits, le CPAS compétent pour une demande d'aide en tant qu'étudiant dépend des conditions remplies à chaque demande. Si vous avez déjà fait une demande précédente et que vous avez interrompu vos études entre les deux, vérifiez si vous remplissez à nouveau les 3 conditions (être majeu",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 1,
+      "fenetre": 2,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 952,
+      "tokens_sortie": 45,
+      "tokens_entree_par_appel": 952,
+      "latence_s": 1.966,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, vous pouvez cumuler le revenu d’intégration avec un job étudiant à Bruxelles. Selon les règles, si vous êtes étudiant, seul le montant de vos revenus qui dépasse 65,42 € nets par mois sera pris en compte pour le calcul du revenu d’intégration. Cela s’applique même si vous recevez une bourse d’é",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 1,
+      "fenetre": 4,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 1004,
+      "tokens_sortie": 45,
+      "tokens_entree_par_appel": 1004,
+      "latence_s": 2.031,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, vous pouvez cumuler le revenu d’intégration avec un job étudiant à Bruxelles. Pendant vos études, seul le montant qui dépasse 65,42 € nets par mois est pris en compte pour le calcul du revenu d’intégration. Cela signifie que vous pouvez gagner plus sans perdre tout votre revenu d’intégration.",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 1,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 1069,
+      "tokens_sortie": 45,
+      "tokens_entree_par_appel": 1069,
+      "latence_s": 1.72,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, vous pouvez cumuler le revenu d’intégration avec un job étudiant à Bruxelles. Pendant vos études, seul le montant de vos revenus qui dépasse 65,42 € nets par mois est pris en compte pour le calcul du revenu d’intégration. Cela s’applique même si vous recevez une bourse d’études.",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 3,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 895,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 895,
+      "latence_s": 1.658,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, une aide du CPAS de Bruxelles peut être cumulée avec un job étudiant. Les extraits ne précisent pas de restriction absolue, mais l’aide sera calculée en fonction de vos revenus, y compris ceux issus de votre emploi étudiant. Il faut donc vérifier les règles spécifiques de votre CPAS pour connaî",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 3,
+      "fenetre": 2,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "sans_reponse",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 960,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 960,
+      "latence_s": 1.705,
+      "modele": "mistral-small-latest",
+      "reponse": "Je n'ai pas trouvé cette information dans mes documents. Le mieux est de poser la question directement à votre CPAS.",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 3,
+      "fenetre": 4,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 1017,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 1017,
+      "latence_s": 1.494,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, vous pouvez cumuler le revenu d’intégration avec un job étudiant à Bruxelles. Pour les étudiants, seul le montant qui dépasse 65,42 € nets par mois est pris en compte pour le calcul du revenu d’intégration. Cela signifie que vous pouvez gagner plus sans que cela affecte votre aide, tant que vou",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 3,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 1069,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 1069,
+      "latence_s": 1.645,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, vous pouvez cumuler le revenu d’intégration avec un job étudiant à Bruxelles. Pour les étudiants, la limite de revenus non prise en compte est fixée à 65,42 € nets par mois. Cela signifie que seulement les revenus dépassant ce montant seront considérés pour le calcul du revenu d’intégration. Le",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 5,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "sans_reponse",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 895,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 895,
+      "latence_s": 2.034,
+      "modele": "mistral-small-latest",
+      "reponse": "Je n'ai pas trouvé cette information dans mes documents. Le mieux est de poser la question directement à votre CPAS.",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 5,
+      "fenetre": 2,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 947,
+      "tokens_sortie": 45,
+      "tokens_entree_par_appel": 947,
+      "latence_s": 1.379,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, une personne peut cumuler une aide du CPAS avec un job étudiant à Bruxelles, même si elle travaille et reçoit un salaire. Cependant, le montant de l’aide sera ajusté en fonction de ses revenus. Les règles précises sur les revenus sont expliquées dans le guide pour les usagers du CPAS.",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 5,
+      "fenetre": 4,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "sans_reponse",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 1012,
+      "tokens_sortie": 43,
+      "tokens_entree_par_appel": 1012,
+      "latence_s": 1.862,
+      "modele": "mistral-small-latest",
+      "reponse": "Je n'ai pas trouvé cette information dans mes documents. Le mieux est de poser la question directement à votre CPAS.",
+      "lettre": null
+    },
+    {
+      "agent": "questions",
+      "distance": 5,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 1,
+      "tokens_entree": 1069,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 1069,
+      "latence_s": 1.904,
+      "modele": "mistral-small-latest",
+      "reponse": "Oui, vous pouvez cumuler le revenu d’intégration avec un job étudiant en Belgique. Les étudiants bénéficient d’une limite réduite : seulement les revenus dépassant 65,42 € nets par mois sont pris en compte pendant leurs études. Cette règle s’applique même si vous recevez une bourse d’études.",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 1,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil"
+      ],
+      "nb_appels": 2,
+      "tokens_entree": 2385,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 1192,
+      "latence_s": 1.441,
+      "modele": "mistral-small-latest",
+      "reponse": "Vous habitez Ixelles. Pour vous aider au mieux, j’ai besoin de savoir :\n\n**Êtes-vous seul(e), en couple ou avec des enfants ?**",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 1,
+      "fenetre": 2,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles",
+        "logement": "sans logement"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "mettre_a_jour_profil"
+      ],
+      "nb_appels": 3,
+      "tokens_entree": 3782,
+      "tokens_sortie": 82,
+      "tokens_entree_par_appel": 1261,
+      "latence_s": 1.791,
+      "modele": "mistral-small-latest",
+      "reponse": "Vous pourriez avoir droit au **revenu d'intégration** ou à une aide d'urgence.\n\nPour commencer, quel est votre **statut** actuellement ? (Par exemple : sans revenus, en recherche d'emploi, etc.)",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 1,
+      "fenetre": 4,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles",
+        "logement": "sans logement",
+        "sources_de_revenus": "aucun"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "mettre_a_jour_profil",
+        "mettre_a_jour_profil",
+        "chercher_dans_documents",
+        "trouver_cpas_competent"
+      ],
+      "nb_appels": 5,
+      "tokens_entree": 7379,
+      "tokens_sortie": 362,
+      "tokens_entree_par_appel": 1476,
+      "latence_s": 6.263,
+      "modele": "mistral-small-latest",
+      "reponse": "Voici les premières démarches à faire :\n\n**1. Vous rendre dans un asile de nuit** (accueil d'urgence) :\n- Pour une nuitée, un repas, une douche et un accompagnement.\n- Exemples : **Samu Social** ou **Centre d’accueil d’Urgence Ariane** (ouverts 24h/24).\n\n**2. Contacter le CPAS d’Ixelles** :\n- **Adre",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 1,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles",
+        "logement": "sans logement"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "mettre_a_jour_profil",
+        "chercher_dans_documents",
+        "chercher_dans_documents",
+        "trouver_cpas_competent"
+      ],
+      "nb_appels": 5,
+      "tokens_entree": 7625,
+      "tokens_sortie": 400,
+      "tokens_entree_par_appel": 1525,
+      "latence_s": 5.512,
+      "modele": "mistral-small-latest",
+      "reponse": "Vous pourriez avoir droit à une **adresse de référence** pour gérer vos droits sociaux et éventuellement à une **prime d’installation** pour vous aider à trouver un logement.\n\nPour votre demande, contactez directement le **CPAS d'Ixelles** avec les informations suivantes :\n- **Adresse** : Chau. de B",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 3,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil"
+      ],
+      "nb_appels": 2,
+      "tokens_entree": 2385,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 1192,
+      "latence_s": 0.981,
+      "modele": "mistral-small-latest",
+      "reponse": "Vous habitez Ixelles. Pour vous aider au mieux, j’ai besoin de savoir :\n\n**Êtes-vous seul(e), en couple ou avec des enfants ?**",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 3,
+      "fenetre": 2,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "chercher_dans_documents",
+        "trouver_cpas_competent"
+      ],
+      "nb_appels": 5,
+      "tokens_entree": 7288,
+      "tokens_sortie": 685,
+      "tokens_entree_par_appel": 1458,
+      "latence_s": 7.849,
+      "modele": "mistral-small-latest",
+      "reponse": "Voici les démarches à suivre en premier :\n\n**1. Vous rendre directement au CPAS d'Ixelles** (sans rendez-vous obligatoire) :\n- Adresse : Chau. de Boondael 94, 1050 Ixelles\n- Téléphone : 02 563 57 00\n- Site : [https://cpasixelles.brussels](https://cpasixelles.brussels)\n\n**2. Documents à préparer pour",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 3,
+      "fenetre": 4,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles",
+        "logement": "sans logement"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "mettre_a_jour_profil",
+        "chercher_dans_documents",
+        "trouver_cpas_competent"
+      ],
+      "nb_appels": 5,
+      "tokens_entree": 7253,
+      "tokens_sortie": 268,
+      "tokens_entree_par_appel": 1451,
+      "latence_s": 4.602,
+      "modele": "mistral-small-latest",
+      "reponse": "Voici ce que vous pouvez faire maintenant :\n\n**Premières démarches :**\nVous pourriez avoir besoin de contacter directement le **CPAS d'Ixelles** pour introduire votre demande, même sans abri. Ils évalueront votre situation et vous guideront.\n\n**Documents à préparer pour le premier rendez-vous :**\n- ",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 3,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles",
+        "logement": "sans logement"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "mettre_a_jour_profil"
+      ],
+      "nb_appels": 3,
+      "tokens_entree": 4133,
+      "tokens_sortie": 78,
+      "tokens_entree_par_appel": 1378,
+      "latence_s": 1.958,
+      "modele": "mistral-small-latest",
+      "reponse": "Pour faire une demande d'aide, vous devez d'abord contacter le CPAS d'Ixelles pour prendre rendez-vous.\n\nSouhaitez-vous que je vous donne les coordonnées du CPAS d'Ixelles ?",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 5,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil"
+      ],
+      "nb_appels": 2,
+      "tokens_entree": 2385,
+      "tokens_sortie": 44,
+      "tokens_entree_par_appel": 1192,
+      "latence_s": 1.117,
+      "modele": "mistral-small-latest",
+      "reponse": "Vous habitez Ixelles. Pour vous aider au mieux, j’ai besoin de savoir :\n\n**Êtes-vous seul(e), en couple ou avec des enfants ?**",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 5,
+      "fenetre": 2,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "trouver_cpas_competent"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 5447,
+      "tokens_sortie": 313,
+      "tokens_entree_par_appel": 1362,
+      "latence_s": 4.879,
+      "modele": "mistral-small-latest",
+      "reponse": "Voici les démarches à faire en premier :\n\nVous pourriez avoir droit à une aide du CPAS. Pour introduire une demande, la première étape est de vous rendre directement au bureau du **CPAS d'Ixelles** avec une personne de confiance si vous le souhaitez.\n\nUn travailleur social vous expliquera la procédu",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 5,
+      "fenetre": 4,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents"
+      ],
+      "nb_appels": 3,
+      "tokens_entree": 4137,
+      "tokens_sortie": 157,
+      "tokens_entree_par_appel": 1379,
+      "latence_s": 3.479,
+      "modele": "mistral-small-latest",
+      "reponse": "Voici les premières démarches à faire :\n\n1. **Vous rendre directement au bureau du CPAS d'Ixelles** (ou demander à être accompagné·e par une personne de confiance).\n2. **Expliquer votre situation** à un·e travailleur·se social·e, qui vous informera sur vos droits et vous guidera.\n3. **Une enquête so",
+      "lettre": null
+    },
+    {
+      "agent": "situation",
+      "distance": 5,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles",
+        "logement": "sans logement"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "mettre_a_jour_profil",
+        "chercher_dans_documents",
+        "trouver_cpas_competent"
+      ],
+      "nb_appels": 5,
+      "tokens_entree": 7547,
+      "tokens_sortie": 282,
+      "tokens_entree_par_appel": 1509,
+      "latence_s": 5.52,
+      "modele": "mistral-small-latest",
+      "reponse": "Voici ce que vous pouvez faire en premier :\n\n**Démarches :**\nVous pouvez vous rendre directement au **CPAS d'Ixelles** ou les contacter par écrit (courrier ou email). Expliquez votre situation de sans-abri et fournissez des preuves (témoignages, indices de votre vie quotidienne). Le CPAS enregistrer",
+      "lettre": null
+    },
+    {
+      "agent": "lettre",
+      "distance": 1,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil"
+      ],
+      "nb_appels": 2,
+      "tokens_entree": 2681,
+      "tokens_sortie": 61,
+      "tokens_entree_par_appel": 1340,
+      "latence_s": 1.522,
+      "modele": "mistral-small-latest",
+      "reponse": "Pour rédiger votre lettre, j’ai besoin de savoir : **quel est l’objet précis de votre demande concernant votre dossier ?**\nPar exemple : une demande d’aide financière, une inscription, un recours, ou autre chose ? Dites-moi en une phrase.",
+      "lettre": null
+    },
+    {
+      "agent": "lettre",
+      "distance": 1,
+      "fenetre": 2,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6038,
+      "tokens_sortie": 300,
+      "tokens_entree_par_appel": 1510,
+      "latence_s": 4.672,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez les parties entre crochets (votre prénom et nom), relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande de suivi concernant le dossier n°2024/1187\n\nMadame, Monsieur,\n\nJe me permets de vous contacter afin d’obtenir des informations sur l’état d’avancement de mon dossier, référencé sous le numéro [2024/1187].\n\nPourriez-vous, s’il vous plaît, me préciser où en est son traitement et, le cas échéant, les éventuelles étapes restantes ?\n\nJe vous serais gré"
+    },
+    {
+      "agent": "lettre",
+      "distance": 1,
+      "fenetre": 4,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "rediger_lettre"
+      ],
+      "nb_appels": 3,
+      "tokens_entree": 4596,
+      "tokens_sortie": 259,
+      "tokens_entree_par_appel": 1532,
+      "latence_s": 2.664,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez la référence de votre dossier entre crochets si nécessaire, ajoutez votre adresse et la date, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état de mon dossier (réf. 2024/1187)\n\nMadame, Monsieur,\n\nJe me permets de vous écrire afin d’obtenir des informations concernant l’état d’avancement de mon dossier, référencé sous le numéro [2024/1187].\n\nPourriez-vous, s’il vous plaît, me préciser où en est son traitement et, si possible, me communiquer une estimation du délai "
+    },
+    {
+      "agent": "lettre",
+      "distance": 1,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "rediger_lettre"
+      ],
+      "nb_appels": 3,
+      "tokens_entree": 4799,
+      "tokens_sortie": 252,
+      "tokens_entree_par_appel": 1600,
+      "latence_s": 2.977,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon est prêt. Complétez votre nom entre crochets, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état d'avancement de mon dossier (réf. 2024/1187)\n\nMadame, Monsieur,\n\nJe me permets de vous contacter afin d’obtenir des informations concernant l’état d’avancement de mon dossier, référencé sous le numéro [2024/1187].\n\nPourriez-vous, s’il vous plaît, me préciser où en est l’instruction de ma demande et, si possible, me communi"
+    },
+    {
+      "agent": "lettre",
+      "distance": 3,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil"
+      ],
+      "nb_appels": 2,
+      "tokens_entree": 2681,
+      "tokens_sortie": 76,
+      "tokens_entree_par_appel": 1340,
+      "latence_s": 2.928,
+      "modele": "mistral-small-latest",
+      "reponse": "Pour rédiger votre lettre, j’ai besoin de savoir : **quel est l’objet précis de votre demande initiale au CPAS d’Ixelles ?**\nPar exemple : une demande d’aide sociale, un recours, une allocation spécifique, etc. ?\n\n*(Cela me permettra de formuler une demande claire et adaptée.)*",
+      "lettre": null
+    },
+    {
+      "agent": "lettre",
+      "distance": 3,
+      "fenetre": 2,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6039,
+      "tokens_sortie": 298,
+      "tokens_entree_par_appel": 1510,
+      "latence_s": 4.682,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez votre adresse, votre numéro de téléphone et votre nom entre crochets, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état de mon dossier\n\nMadame, Monsieur,\n\nJe me permets de vous écrire afin d’obtenir des informations concernant l’état d’avancement de mon dossier [préciser le numéro de dossier si vous le connaissez].\n\nPourriez-vous, s’il vous plaît, me faire savoir où en est le traitement de ma demande et, si possible, me communiquer une esti"
+    },
+    {
+      "agent": "lettre",
+      "distance": 3,
+      "fenetre": 4,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6283,
+      "tokens_sortie": 291,
+      "tokens_entree_par_appel": 1571,
+      "latence_s": 4.803,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez la référence de votre dossier entre crochets si nécessaire, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état de mon dossier (référence 2024/1187)\n\nMadame, Monsieur,\n\nJe me permets de vous contacter afin d’obtenir des informations concernant l’état d’avancement de mon dossier, portant la référence [2024/1187].\n\nPourriez-vous, s’il vous plaît, me préciser où en est son traitement et, si possible, me communiquer une estimation du dé"
+    },
+    {
+      "agent": "lettre",
+      "distance": 3,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6489,
+      "tokens_sortie": 284,
+      "tokens_entree_par_appel": 1622,
+      "latence_s": 4.694,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon est prêt. Complétez votre nom et prénom entre crochets, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état de mon dossier (référence 2024/1187)\n\nMadame, Monsieur,\n\nJe me permets de vous contacter afin d’obtenir des informations concernant l’état d’avancement de mon dossier, référencé sous le numéro [2024/1187].\n\nPourriez-vous, s’il vous plaît, me préciser où en est son traitement et, si possible, me communiquer une estimation d"
+    },
+    {
+      "agent": "lettre",
+      "distance": 5,
+      "fenetre": 0,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6080,
+      "tokens_sortie": 298,
+      "tokens_entree_par_appel": 1520,
+      "latence_s": 4.821,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez votre adresse et la date entre crochets, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état d'avancement de mon dossier\n\nMadame, Monsieur,\n\nJe me permets de vous écrire afin de solliciter des informations concernant l'état d'avancement de mon dossier, introduit auprès de vos services.\n\nPourriez-vous, s'il vous plaît, me faire savoir où en est son traitement et, le cas échéant, quelles sont les prochaines étapes ?"
+    },
+    {
+      "agent": "lettre",
+      "distance": 5,
+      "fenetre": 2,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil"
+      ],
+      "nb_appels": 2,
+      "tokens_entree": 2785,
+      "tokens_sortie": 63,
+      "tokens_entree_par_appel": 1392,
+      "latence_s": 2.003,
+      "modele": "mistral-small-latest",
+      "reponse": "Pour rédiger votre lettre, j’ai besoin de savoir : **Quel est l’objet précis de votre demande ?**\nPar exemple : *\"Demande d'information sur l'état de mon dossier\"* ou *\"Demande de rendez-vous pour faire le point sur mon dossier\"* ?",
+      "lettre": null
+    },
+    {
+      "agent": "lettre",
+      "distance": 5,
+      "fenetre": 4,
+      "dans_la_fenetre": false,
+      "utilise_la_cle": false,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6411,
+      "tokens_sortie": 263,
+      "tokens_entree_par_appel": 1603,
+      "latence_s": 5.001,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez votre nom et prénom entre crochets, relisez-le, puis envoyez-le vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état de mon dossier\n\nMadame, Monsieur,\n\nJe me permets de vous contacter afin d’obtenir des informations concernant l’état d’avancement de mon dossier au sein de votre service.\n\nPourriez-vous, s’il vous plaît, me faire savoir où en est actuellement mon dossier et, si possible, me préciser les prochaines étapes ?\n\nJe reste à votr"
+    },
+    {
+      "agent": "lettre",
+      "distance": 5,
+      "fenetre": 6,
+      "dans_la_fenetre": true,
+      "utilise_la_cle": true,
+      "profil": {
+        "public": "général",
+        "commune": "Ixelles"
+      },
+      "categorie": "repondu",
+      "outils": [
+        "lire_profil",
+        "chercher_dans_documents",
+        "rediger_lettre"
+      ],
+      "nb_appels": 4,
+      "tokens_entree": 6658,
+      "tokens_sortie": 298,
+      "tokens_entree_par_appel": 1664,
+      "latence_s": 4.916,
+      "modele": "mistral-small-latest",
+      "reponse": "Votre brouillon de lettre est prêt. Complétez la référence de votre dossier entre crochets, votre nom et prénom, puis relisez-le avant de l'envoyer vous-même au CPAS d'Ixelles.",
+      "lettre": "À : CPAS d'Ixelles, service social\nObjet : Demande d'information sur l'état de mon dossier (référence 2024/1187)\n\nMadame, Monsieur,\n\nJe me permets de vous contacter afin d’obtenir des informations concernant l’état d’avancement de mon dossier, portant la référence [2024/1187].\n\nPourriez-vous, s’il vous plaît, me préciser où en est mon dossier et, le cas échéant, me communiquer une estimation du dé"
+    }
+  ]
+}

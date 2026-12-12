@@ -444,7 +444,9 @@ def messages_historique(historique):
     """Fenêtre glissante : les NB_ECHANGES_PROMPT derniers échanges, réponses
     raccourcies (même stratégie que la reformulation, memoire.py)."""
     messages = []
-    for e in historique[-NB_ECHANGES_PROMPT:]:
+    n = NB_ECHANGES_PROMPT
+    recents = historique[-n:] if n > 0 else []   # historique[-0:] renverrait TOUT
+    for e in recents:
         messages.append(HumanMessage(str(e.get("question", ""))[:500]))
         messages.append(AIMessage(str(e.get("reponse") or "")[:LONGUEUR_REPONSE]))
     return messages
