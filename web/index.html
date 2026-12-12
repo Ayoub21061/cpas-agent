@@ -264,11 +264,16 @@
     <section class="accueil-profil" id="accueil-profil" aria-labelledby="titre-profil">
       <h1 id="titre-profil">Pour mieux vous aider</h1>
       <p class="aide-profil" id="texte-profil">Quelques informations sur votre situation, si vous le souhaitez. Elles servent seulement pendant cette conversation et sont oubliées ensuite. Vous pouvez aussi passer : l'agent vous posera ses questions au fur et à mesure.</p>
+      <!-- Les options des listes et les règles de cohérence sont dans le
+           script (OPTIONS_PROFIL et REGLES_PROFIL) : un seul endroit à modifier. -->
       <form id="form-profil" class="grille-profil">
-        <label>Prénom (facultatif)
+        <label id="l-prenom">Prénom (facultatif)
           <input type="text" id="p-prenom" maxlength="100" autocomplete="given-name">
         </label>
-        <label>Commune où vous habitez
+        <label id="l-age">Âge
+          <select id="p-age"><option value="">Je préfère ne pas répondre</option></select>
+        </label>
+        <label id="l-commune">Commune où vous habitez
           <select id="p-commune">
             <option value="">Je ne sais pas ou autre</option>
             <option>Anderlecht</option><option>Auderghem</option><option>Berchem-Sainte-Agathe</option>
@@ -279,57 +284,23 @@
         <option>Woluwe-Saint-Lambert</option><option>Woluwe-Saint-Pierre</option>
           </select>
         </label>
-        <label>Situation familiale
-          <select id="p-situation_familiale">
-            <option value="">Je préfère ne pas répondre</option>
-            <option>seule ou seul</option>
-            <option>en couple</option>
-            <option>seule ou seul avec enfant(s)</option>
-            <option>en couple avec enfant(s)</option>
-          </select>
+        <label id="l-situation_familiale">Avec qui vivez-vous ?
+          <select id="p-situation_familiale"><option value="">Je préfère ne pas répondre</option></select>
         </label>
-        <label>Enfants à charge
-          <select id="p-nb_enfants">
-            <option value="">Je préfère ne pas répondre</option>
-            <option>0</option>
-            <option>1</option>
-            <option>2</option>
-            <option>3</option>
-            <option>4</option>
-            <option>5 ou plus</option>
-          </select>
+        <label id="l-nb_enfants">Enfants à charge
+          <select id="p-nb_enfants"><option value="">Je préfère ne pas répondre</option></select>
         </label>
-        <label>Situation
-          <select id="p-statut">
-            <option value="">Je préfère ne pas répondre</option>
-            <option>étudiant ou étudiante</option>
-            <option>travail</option>
-            <option>chômage</option>
-            <option>maladie ou invalidité</option>
-            <option>pension</option>
-            <option>sans revenu</option>
-            <option>autre</option>
-          </select>
+        <label id="l-statut">Situation
+          <select id="p-statut"><option value="">Je préfère ne pas répondre</option></select>
         </label>
-        <label>Logement
-          <select id="p-logement">
-            <option value="">Je préfère ne pas répondre</option>
-            <option>locataire</option>
-            <option>propriétaire</option>
-            <option>hébergé chez quelqu'un</option>
-            <option>sans logement</option>
-          </select>
+        <label id="l-logement">Logement
+          <select id="p-logement"><option value="">Je préfère ne pas répondre</option></select>
         </label>
-        <label>Revenus actuels
-          <select id="p-sources_de_revenus">
-            <option value="">Je préfère ne pas répondre</option>
-            <option>salaire</option>
-            <option>allocations de chômage</option>
-            <option>allocations de maladie</option>
-            <option>revenu d'intégration</option>
-            <option>aucun</option>
-            <option>autre</option>
-          </select>
+        <label id="l-sources_de_revenus">Revenus principaux
+          <select id="p-sources_de_revenus"><option value="">Je préfère ne pas répondre</option></select>
+        </label>
+        <label id="l-numero_dossier">Numéro de dossier au CPAS (si vous en avez un)
+          <input type="text" id="p-numero_dossier" maxlength="40" placeholder="Il figure sur les courriers du CPAS">
         </label>
         <p class="aide pleine-largeur">Ne donnez jamais votre numéro de registre national ni votre numéro de compte.</p>
         <p class="erreur-profil pleine-largeur" id="p-erreur" hidden></p>
@@ -493,8 +464,113 @@ function miseEnForme(texte) {
 }
 
 // Formulaire d'accueil et « Mon profil »
-const CHAMPS_PROFIL = ["prenom", "commune", "situation_familiale", "nb_enfants",
-                       "statut", "logement", "sources_de_revenus"];
+const CHAMPS_PROFIL = ["prenom", "age", "commune", "situation_familiale", "nb_enfants",
+                       "statut", "logement", "sources_de_revenus", "numero_dossier"];
+
+// Choix proposés pour chaque liste. La valeur affichée est aussi celle qui est
+// enregistrée dans le profil et lue par les agents (outil lire_profil).
+const OPTIONS_PROFIL = {
+  age: ["moins de 18 ans", "18 à 24 ans", "25 à 64 ans", "65 ans et plus"],
+  situation_familiale: ["seule ou seul", "en couple", "seule ou seul avec enfant(s)",
+    "en couple avec enfant(s)", "chez mes parents", "en colocation", "hébergé chez quelqu'un"],
+  nb_enfants: ["0", "1", "2", "3", "4", "5 ou plus"],
+  statut: ["élève (enseignement secondaire)", "étudiant ou étudiante", "étudiant avec un job étudiant",
+    "travail (salarié)", "travail (indépendant)", "chômage", "maladie ou invalidité", "pension",
+    "sans revenu", "autre"],
+  logement: ["locataire", "logement social", "propriétaire", "kot étudiant", "chez les parents",
+    "hébergé gratuitement", "maison d'accueil ou foyer", "sans logement"],
+  sources_de_revenus: ["salaire", "revenus d'indépendant", "job étudiant", "allocations de chômage",
+    "indemnités de maladie ou d'invalidité", "pension", "revenu d'intégration", "bourse d'études",
+    "pension alimentaire ou aide de la famille", "aucun", "autre"],
+};
+
+// Règles de cohérence. Chaque règle : « si » (une condition sur le profil
+// en cours de saisie), puis sur un champ, soit
+//   cacher : ces choix disparaissent de la liste ;
+//   seulement : seuls ces choix restent ;
+//   fixer : le champ est caché et prend cette valeur (déduite des autres).
+// Un choix devenu incohérent est remis à « Je préfère ne pas répondre ».
+const est = (champ, ...valeurs) => (p) => valeurs.includes(p[champ]);
+const commence = (champ, debut) => (p) => (p[champ] || "").startsWith(debut);
+const REGLES_PROFIL = [
+  // Enfants : « avec enfant(s) » exclut 0 ; seul ou en couple sans enfant → 0.
+  { si: (p) => (p.situation_familiale || "").includes("avec enfant"), champ: "nb_enfants", cacher: ["0"] },
+  { si: est("situation_familiale", "seule ou seul", "en couple"), champ: "nb_enfants", fixer: "0" },
+
+  // Âge : un mineur ne vit pas en couple, n'est pas indépendant, au chômage ni pensionné.
+  { si: est("age", "moins de 18 ans"), champ: "situation_familiale",
+    cacher: ["en couple", "en couple avec enfant(s)"] },
+  { si: est("age", "moins de 18 ans"), champ: "statut",
+    seulement: ["élève (enseignement secondaire)", "étudiant ou étudiante", "étudiant avec un job étudiant",
+                "travail (salarié)", "sans revenu", "autre"] },
+  { si: est("age", "moins de 18 ans"), champ: "logement", cacher: ["propriétaire", "logement social"] },
+  { si: est("age", "18 à 24 ans", "25 à 64 ans"), champ: "statut", cacher: ["pension"] },
+  { si: est("age", "18 à 24 ans", "25 à 64 ans", "65 ans et plus"), champ: "statut",
+    cacher: ["élève (enseignement secondaire)"] },
+  { si: est("age", "65 ans et plus"), champ: "statut", cacher: ["étudiant avec un job étudiant"] },
+
+  // Logement selon la situation familiale et le statut.
+  { si: est("situation_familiale", "chez mes parents"), champ: "logement", fixer: "chez les parents" },
+  { si: (p) => !commence("statut", "étudiant")(p), champ: "logement", cacher: ["kot étudiant"] },
+  { si: est("logement", "sans logement"), champ: "situation_familiale",
+    cacher: ["chez mes parents", "en colocation"] },
+
+  // Revenus selon le statut.
+  { si: est("statut", "sans revenu"), champ: "sources_de_revenus", fixer: "aucun" },
+  { si: est("statut", "élève (enseignement secondaire)"), champ: "sources_de_revenus",
+    seulement: ["job étudiant", "pension alimentaire ou aide de la famille", "aucun", "autre"] },
+  { si: commence("statut", "étudiant"), champ: "sources_de_revenus",
+    cacher: ["pension", "allocations de chômage", "revenus d'indépendant"] },
+  { si: est("statut", "étudiant avec un job étudiant"), champ: "sources_de_revenus",
+    cacher: ["aucun"] },
+  { si: est("statut", "pension"), champ: "sources_de_revenus",
+    cacher: ["job étudiant", "allocations de chômage", "bourse d'études"] },
+  { si: est("statut", "travail (salarié)", "travail (indépendant)", "chômage", "maladie ou invalidité"),
+    champ: "sources_de_revenus", cacher: ["job étudiant", "bourse d'études", "pension"] },
+];
+
+function valeursProfil() {
+  const p = {};
+  for (const nom of CHAMPS_PROFIL) p[nom] = $("p-" + nom).value;
+  return p;
+}
+
+// Applique les règles : options cachées, champs fixés, choix incohérents
+// remis à vide. Deux passages, car une règle peut en déclencher une autre.
+function appliquerCoherence() {
+  for (let passage = 0; passage < 2; passage++) {
+    const p = valeursProfil();
+    for (const nom of Object.keys(OPTIONS_PROFIL)) {
+      const select = $("p-" + nom);
+      const regles = REGLES_PROFIL.filter((r) => r.champ === nom && r.si(p));
+      const fixe = regles.find((r) => r.fixer !== undefined);
+      $("l-" + nom).hidden = Boolean(fixe);
+      if (fixe) {
+        remplirChamp(nom, fixe.fixer);
+        select.dataset.fixe = "1";       // valeur déduite, pas choisie par la personne
+        continue;
+      }
+      // La règle ne s'applique plus : la valeur qu'elle avait fixée est effacée
+      // (ex. « en couple » → enfants = 0, puis la personne change d'avis).
+      if (select.dataset.fixe) { select.value = ""; delete select.dataset.fixe; }
+      for (const option of select.options) {
+        if (!option.value || option.dataset.libre) continue;     // « Je préfère… » et valeurs de l'agent
+        const permis = regles.every((r) =>
+          (!r.cacher || !r.cacher.includes(option.value)) &&
+          (!r.seulement || r.seulement.includes(option.value)));
+        option.hidden = !permis;
+        option.disabled = !permis;
+      }
+      if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = "";
+    }
+  }
+}
+
+// Remplit les listes à partir d'OPTIONS_PROFIL, une seule fois au chargement.
+for (const [nom, choix] of Object.entries(OPTIONS_PROFIL)) {
+  for (const v of choix) $("p-" + nom).add(new Option(v, v));
+  $("p-" + nom).addEventListener("change", appliquerCoherence);
+}
 
 // Affiche le formulaire (enEdition : « Mon profil », prérempli) ou la conversation.
 function afficherFormulaire(visible, enEdition = false) {
@@ -504,6 +580,7 @@ function afficherFormulaire(visible, enEdition = false) {
   $("p-valider").textContent = enEdition ? "Enregistrer" : "Commencer";
   $("p-passer").textContent = enEdition ? "Fermer" : "Passer pour l'instant";
   $("titre-profil").textContent = enEdition ? "Mon profil" : "Pour mieux vous aider";
+  if (visible) appliquerCoherence();
   $("texte-profil").textContent = enEdition
     ? "Ce que l'agent sait de vous pour cette conversation : vos réponses et ce qu'il a retenu de vos messages. Corrigez ou effacez ce que vous voulez. Tout est oublié à la fin de la conversation."
     : "Quelques informations sur votre situation, si vous le souhaitez. Elles servent seulement pendant cette conversation et sont oubliées ensuite. Vous pouvez aussi passer : l'agent vous posera ses questions au fur et à mesure.";
@@ -516,7 +593,9 @@ function remplirChamp(nom, valeur) {
   const el = $("p-" + nom);
   valeur = valeur || "";
   if (el.tagName === "SELECT" && valeur && ![...el.options].some((o) => o.value === valeur)) {
-    el.add(new Option(valeur, valeur));
+    const option = new Option(valeur, valeur);
+    option.dataset.libre = "1";          // valeur retenue par l'agent : jamais cachée par les règles
+    el.add(option);
   }
   el.value = valeur;
 }
