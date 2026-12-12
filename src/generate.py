@@ -332,9 +332,14 @@ def est_hors_sujet(question, llm):
 # 0.45 sépare les deux groupes. À revérifier quand le benchmark sera plus grand.
 MAX_DISTANCE = 0.45
 
+# Nombre d'extraits récupérés. 4 → 6 (front de Pareto, results/*_pareto_FRA.*) :
+# couverture des faits 0,83 → 0,94 (dev) et 0,64 → 0,86 (test) avec ministral-3b,
+# pour +35 % de tokens d'entrée ; précision des citations un peu plus basse.
+K_EXTRAITS = 6
+
 
 # def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None):
-def generate(question, k=4, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None,
+def generate(question, k=K_EXTRAITS, public="général", commune=None, max_distance=MAX_DISTANCE, llm=None,
              langue=None, historique=None):
     """
     Répond à une question à partir des documents indexés.
@@ -395,7 +400,7 @@ def generate(question, k=4, public="général", commune=None, max_distance=MAX_D
         avec_historique=bool(historique))
 
 
-def repondre_depuis_documents(question_recherche, question_reponse, langue, k=4,
+def repondre_depuis_documents(question_recherche, question_reponse, langue, k=K_EXTRAITS,
                               public="général", commune=None,
                               max_distance=MAX_DISTANCE, llm=None, avec_historique=False):
     """

@@ -1,0 +1,84 @@
+{
+  "zone": "FRA",
+  "perimetre": "appel de rédaction seulement (generate)",
+  "configurations": [
+    {
+      "fichier": "20261211-1547_ministral-3b-latest_dev_k4.jsonl",
+      "modele": "ministral-3b-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 1,
+      "precision_citations": 0.682,
+      "couverture_faits": 0.827,
+      "latence_moyenne_s": 0.625,
+      "mwh_par_question": 4.20899890971195,
+      "mgco2e_par_question": 0.25434790514584416,
+      "cout_par_question": 0.0001252357142857143
+    },
+    {
+      "fichier": "20261211-1547_mistral-small-latest_dev_k4.jsonl",
+      "modele": "mistral-small-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 1,
+      "precision_citations": 0.742,
+      "couverture_faits": 0.827,
+      "latence_moyenne_s": 1.451,
+      "mwh_par_question": 26.231870082072607,
+      "mgco2e_par_question": 1.8294687110820411,
+      "cout_par_question": 0.00019470142857142857
+    },
+    {
+      "fichier": "20261212-2142_ministral-3b-latest_dev_k2.jsonl",
+      "modele": "ministral-3b-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 0.727,
+      "precision_citations": 0.727,
+      "couverture_faits": 0.6,
+      "latence_moyenne_s": 0.846,
+      "mwh_par_question": 4.747795757470904,
+      "mgco2e_par_question": 0.3049262045526895,
+      "cout_par_question": 8.400714285714285e-05
+    },
+    {
+      "fichier": "20261212-2143_ministral-3b-latest_dev_k6.jsonl",
+      "modele": "ministral-3b-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 1,
+      "precision_citations": 0.62,
+      "couverture_faits": 0.936,
+      "latence_moyenne_s": 0.833,
+      "mwh_par_question": 4.887756467024842,
+      "mgco2e_par_question": 0.30907532070184285,
+      "cout_par_question": 0.00016228571428571426
+    },
+    {
+      "fichier": "20261212-2143_mistral-small-latest_dev_k2.jsonl",
+      "modele": "mistral-small-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 0.727,
+      "precision_citations": 0.727,
+      "couverture_faits": 0.645,
+      "latence_moyenne_s": 1.299,
+      "mwh_par_question": 25.795953114395243,
+      "mgco2e_par_question": 1.733558329798634,
+      "cout_par_question": 0.0001458714285714286
+    },
+    {
+      "fichier": "20261212-2144_mistral-small-latest_dev_k6.jsonl",
+      "modele": "mistral-small-latest",
+      "nb_questions": 14,
+      "exactitude_decision": 1,
+      "hit_at_k": 1,
+      "precision_citations": 0.697,
+      "couverture_faits": 0.982,
+      "latence_moyenne_s": 1.541,
+      "mwh_par_question": 28.402930349505294,
+      "mgco2e_par_question": 1.965475394993023,
+      "cout_par_question": 0.00024430285714285713
+    }
+  ]
+}

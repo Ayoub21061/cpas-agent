@@ -1,0 +1,22 @@
+{
+  "nb_questions": 9,
+  "exactitude_decision": 1,
+  "fausses_reponses": "0/2",
+  "refus_a_tort": "0/7",
+  "hit_at_k": 1,
+  "precision_citations": 0.69,
+  "couverture_faits": 0.857,
+  "nb_appels_llm": 8,
+  "latence_moyenne_s": 0.694,
+  "tokens_entree_moyens": 1992.625,
+  "tokens_sortie_moyens": 103.625,
+  "langue_correcte": null,
+  "reponses_contredites": "0/1",
+  "benchmark": "benchmark.json",
+  "split": "test",
+  "k": 6,
+  "modele": "ministral-3b-latest",
+  "date": "2026-12-12T21:50",
+  "modele_traduction": "mistral-small-latest",
+  "memoire": true
+}

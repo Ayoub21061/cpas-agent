@@ -166,7 +166,7 @@ def resumer(lignes):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
-    parser.add_argument("-k", type=int, default=4, help="nombre d'extraits récupérés")
+    parser.add_argument("-k", type=int, default=6, help="nombre d'extraits récupérés")
     parser.add_argument("--benchmark", type=Path, default=BENCHMARK,
                         help="fichier de questions (par défaut data/benchmark.json)")
     parser.add_argument("--sans-memoire", action="store_true",
