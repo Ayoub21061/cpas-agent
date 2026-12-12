@@ -64,6 +64,30 @@ def test_scenario_lettre_sur_plusieurs_tours():
     assert r["urgence"] == "vie" and r["reponse"] is None
 
 
+def test_apres_un_brouillon_hors_sujet_va_a_l_agent_lettre():
+    # Brouillon écrit, puis une question indirecte sur la lettre que le
+    # routeur classe « hors sujet » : l'agent lettre la reçoit et traduit.
+    file_routeur.append(("lettre", "aucune"))
+    file_agents.append(T.faux_llm(
+        T.appel("rediger_lettre", destinataire="CPAS", objet="Rendez-vous",
+                corps="Madame, Monsieur,\nJe souhaite un rendez-vous.\n[Nom]"),
+        AIMessage(content="Votre brouillon est prêt.")))
+    sid = envoyer("Écris une lettre pour un rendez-vous", "lettre")["session_id"]
+
+    agents.get_llm = lambda: None
+    agents.get_llm_traduction = lambda _llm: T.faux_llm(AIMessage(content="Translation: ..."))
+    file_routeur.append(("hors_sujet", "aucune"))
+    file_agents.append(T.faux_llm(T.appel("traduire_brouillon")))
+    r = envoyer("I don't speak French, explain me the mail", "lettre", sid)
+    assert r["agent"] == "lettre" and r["outils_appeles"] == ["traduire_brouillon"]
+
+    # Vraiment hors sujet après un brouillon : l'agent rend la main → message hors sujet.
+    file_routeur.append(("hors_sujet", "aucune"))
+    file_agents.append(T.faux_llm(T.appel("rendre_la_main", raison="Football, pas une lettre")))
+    r = envoyer("Who won the football match?", "lettre", sid)
+    assert r["categorie"] == "hors_sujet"
+
+
 def test_scenario_relais_entre_agents():
     # L'agent situation reçoit une demande qu'il ne sait pas traiter (le
     # routeur l'y avait envoyée) : il rend la main, le routeur avait dit

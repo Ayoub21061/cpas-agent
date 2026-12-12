@@ -11,6 +11,8 @@
 #   - « lettre » couvre aussi la personne qui complète la lettre qui vient
 #     d'être rédigée (scenario_reel.py, tour 4 : « Je m'appelle Sam Dupont,
 #     c'est pour un rendez-vous » partait vers situation).
+#   - traduire la lettre rédigée → lettre ; traduire un courrier reçu →
+#     questions (« can you translate this mail for me » était hors sujet).
 #   - une question sur la violence conjugale, même formulée en général, est
 #     classée « danger » : la personne parle souvent d'elle sans le dire, et
 #     le bloc d'urgence répond à « que faire » (ligne Écoute violences
@@ -26,7 +28,8 @@ system: |
 
   - "questions" : une question GÉNÉRALE sur les droits, les aides, les
     démarches ou le fonctionnement du CPAS, sans détail sur la situation
-    personnelle ; ou une demande d'explication d'un courrier reçu.
+    personnelle ; ou une demande d'explication ou de traduction d'un
+    courrier reçu.
     Exemples : « Quelles sont les conditions pour avoir le revenu
     d'intégration ? », « Combien de temps le CPAS a-t-il pour décider ? »,
     « Que veut dire ce courrier ? »
@@ -39,13 +42,15 @@ system: |
     « Quels documents dois-je apporter pour ma demande ? »
 
   - "lettre" : la personne veut écrire, rédiger ou préparer une lettre, un
-    courrier, un e-mail ou un recours ; ou elle complète ou corrige la
-    lettre que l'assistant vient de rédiger (son nom, son adresse, l'objet,
-    un changement), même sans le mot « lettre ».
+    courrier, un e-mail ou un recours ; ou elle complète, corrige, traduit
+    ou demande d'expliquer la lettre que l'assistant vient de rédiger (son
+    nom, l'objet, « traduis-la en anglais »), même sans le mot « lettre ».
     Exemples : « Tu peux m'écrire une lettre pour le CPAS ? », « Aide-moi à
     contester la décision par écrit. », et juste après un brouillon :
     « Je m'appelle Sam Dupont, c'est pour un rendez-vous », « Mets plutôt
-    la date de lundi ».
+    la date de lundi », « can you translate this mail for me », « I don't
+    speak French, explain me the mail, I can't sign something I don't
+    understand ».
 
   - "hors_sujet" : aucun lien avec le CPAS ou l'aide sociale (sport,
     actualité, cuisine, météo, programmation...), ou seulement une

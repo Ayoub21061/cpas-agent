@@ -244,12 +244,24 @@ class Photo(BaseModel):
     type_mime: str = Field(max_length=40)
     contenu_b64: str = Field(max_length=7_000_000)
     session_id: str | None = Field(default=None, max_length=64)
+    # Message écrit avec la photo (facultatif). Il sert ici à choisir la
+    # langue de l'explication ; il est ensuite envoyé à /api/ask par le site.
+    question: str | None = Field(default=None, max_length=500)
 
 
 @app.post("/api/photo")
 def lire_photo(demande: Photo):
     session = obtenir_session(demande.session_id)
-    langue = session.langue or "fr"
+    # Langue de l'explication : celle du message écrit avec la photo s'il y
+    # en a un (« explain this letter » → en anglais), sinon celle de la
+    # conversation. Avant, la photo partait avant le message : l'explication
+    # était en français, puis la réponse de l'agent en anglais.
+    question = (demande.question or "").strip()
+    if len(question) >= 3:
+        langue = detecter_langue(question, defaut=session.langue or "fr")
+        session.langue = langue
+    else:
+        langue = session.langue or "fr"
 
     # 1. Décodage, puis vérification du type réel et de la taille (photo.py)
     try:

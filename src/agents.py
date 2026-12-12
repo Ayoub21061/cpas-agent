@@ -13,7 +13,8 @@ jusqu'à une réponse finale, ou jusqu'à la limite d'itérations (condition d'a
     situation      ma situation + constituer mon dossier lire_profil, mettre_a_jour_profil,
                                                          chercher_dans_documents, trouver_cpas_competent
     lettre         écrire une lettre                     lire_profil, chercher_dans_documents,
-                                                         rediger_lettre
+                                                         rediger_lettre, lire_brouillon,
+                                                         traduire_brouillon
 
 Pourquoi trois agents et pas un seul avec tous les outils :
   - chaque agent a un prompt court, propre à sa tâche (règles de sortie
@@ -60,8 +61,9 @@ from langgraph.prebuilt import create_react_agent
 # version fixée dans requirements.txt : on masque l'avertissement.
 warnings.filterwarnings("ignore", message=".*create_react_agent has been moved.*")
 
-from generate import get_llm_agent, log_call, repondre_depuis_documents
-from langue import nom_langue, pas_de_reponse
+from generate import (get_llm, get_llm_agent, get_llm_traduction, load_prompt, log_call,
+                      repondre_depuis_documents)
+from langue import detecter_langue, nom_langue, pas_de_reponse
 from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT, pose_une_question
 
 AGENTS = ("questions", "situation", "lettre")
@@ -76,6 +78,7 @@ PROMPTS = {
 }
 
 CPAS_PATH = Path("data/cpas_bruxelles.csv")
+PROMPT_TRADUCTION_LETTRE = Path("prompts/traduction_lettre.yaml")
 
 # Condition d'arrêt : au plus 6 tours de boucle (6 appels au LLM qui
 # demandent des outils), puis un dernier appel pour répondre.
@@ -298,6 +301,13 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         objet : l'objet de la lettre.
         corps : le texte complet, de la formule d'appel à la signature."""
         texte = f"À : {destinataire}\nObjet : {objet}\n\n{corps.strip()}"
+        # Garde-fou : la lettre au CPAS est toujours en français. Vu en test :
+        # à « I don't understand French, what did you write? », le modèle a
+        # écrit une nouvelle lettre en anglais au lieu de traduire l'ancienne.
+        if detecter_langue(corps, defaut="fr") != "fr":
+            return ("Refusé : la lettre au CPAS doit être écrite en français. Si la "
+                    "personne veut comprendre le brouillon dans sa langue, appelle "
+                    "traduire_brouillon.")
         if len(texte) > 6000:
             return "Refusé : lettre trop longue (6000 caractères maximum)."
         if contient_donnee_sensible(texte):
@@ -307,6 +317,50 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         contexte["lettres"].append({"objet": objet, "texte": texte})
         session.documents_produits.append({"objet": objet, "texte": texte})
         return "Brouillon prêt et affiché à la personne. Rien n'a été envoyé."
+
+    @tool
+    def lire_brouillon() -> str:
+        """Relit le dernier brouillon de lettre rédigé dans cette conversation,
+        pour le traduire, l'expliquer ou le modifier à la demande de la
+        personne."""
+        # Le brouillon n'est pas dans l'historique : depuis le prompt lettre
+        # v3, la réponse de l'agent ne recopie plus la lettre.
+        if not session.documents_produits:
+            return "Aucun brouillon n'a encore été rédigé dans cette conversation."
+        return session.documents_produits[-1]["texte"]
+
+    # Traduction fidèle du brouillon, faite par un appel séparé avec son
+    # propre prompt (prompts/traduction_lettre.yaml), et affichée telle quelle
+    # (retour direct) : l'agent ne peut pas la réécrire ni écrire une autre
+    # lettre à la place.
+    @tool(return_direct=True)
+    def traduire_brouillon() -> str:
+        """Traduit fidèlement le dernier brouillon de lettre dans la langue de
+        la personne, pour qu'elle comprenne ce qu'elle va signer. À utiliser
+        quand elle demande une traduction ou dit ne pas comprendre la lettre.
+        N'écrit PAS de nouvelle lettre : la lettre à envoyer reste en français."""
+        if not session.documents_produits:
+            return "Aucun brouillon n'a encore été rédigé dans cette conversation."
+        contexte["traduction"] = True
+        llm_trad = get_llm_traduction(get_llm())
+        template, version = load_prompt(PROMPT_TRADUCTION_LETTRE)
+        debut = time.perf_counter()
+        sortie = (template | llm_trad).invoke({
+            "langue": nom_langue(langue_reponse),
+            "lettre": session.documents_produits[-1]["texte"],
+        })
+        usage = getattr(sortie, "usage_metadata", None) or {}
+        log_call({
+            "date": datetime.now(timezone.utc).isoformat(),
+            "etape": "traduction_lettre",
+            "modele": getattr(llm_trad, "model", None),
+            "prompt_version": version,
+            "langue": langue_reponse,
+            "tokens_entree": usage.get("input_tokens"),
+            "tokens_sortie": usage.get("output_tokens"),
+            "latence_s": round(time.perf_counter() - debut, 3),
+        })
+        return _texte(sortie).strip()
 
     # Passage de relais : l'agent rend la main quand la demande n'est pas de
     # son rôle ou qu'il n'a pas l'outil pour la réaliser. Retour direct : la
@@ -326,7 +380,8 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         "questions": [chercher_direct, lire_document_recu, trouver_cpas_competent, rendre_la_main],
         "situation": [lire_profil, mettre_a_jour_profil, chercher, trouver_cpas_competent,
                       rendre_la_main],
-        "lettre": [lire_profil, chercher, rediger_lettre, rendre_la_main],
+        "lettre": [lire_profil, chercher, rediger_lettre, lire_brouillon, traduire_brouillon,
+                   rendre_la_main],
     }
 
 
@@ -407,7 +462,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     if nom not in AGENTS:
         raise ValueError(f"Agent inconnu : {nom}")
     llm = llm or get_llm_agent()
-    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None}
+    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None, "traduction": False}
     outils = construire_outils(session, contexte, langue, message)[nom]
 
     systeme, version = charger_prompt_agent(nom)
@@ -482,7 +537,8 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     # pour continuer, ex. l'objet de la lettre). Le message suivant lui
     # reviendra directement (app.py), sans changer d'agent.
     # Un brouillon de lettre produit = tâche terminée.
-    r["tache_en_cours"] = pose_une_question(texte) and not contexte["lettres"]
+    r["tache_en_cours"] = (pose_une_question(texte) and not contexte["lettres"]
+                           and not contexte["traduction"])
     return r
 
 

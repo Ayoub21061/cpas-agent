@@ -186,6 +186,9 @@
 
   /* Photo d'un document */
   .fichier { position: relative; overflow: hidden; }
+  .piece-jointe { margin: 0 0 0.5rem; font-size: var(--t-petit); }
+  .piece-jointe .lien { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.5rem;
+    color: var(--bic); text-decoration: underline; cursor: pointer; }
   .fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .document dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0.5rem 0; font-size: var(--t-petit); }
   .document dt { color: var(--gris); }
@@ -288,11 +291,12 @@
     <div class="fil" id="fil" aria-live="polite"></div>
 
     <form class="formulaire" id="formulaire">
+      <p class="piece-jointe" id="piece-jointe" hidden></p>
       <label for="question" class="sr-only">Votre question</label>
       <div class="saisie">
         <textarea id="question" rows="1" placeholder="Écrivez votre question ici" maxlength="500"></textarea>
         <button class="bouton" type="submit" id="envoyer">Envoyer</button>
-        <label class="bouton secondaire fichier" title="Envoyer la photo d'un courrier reçu">Photo
+        <label class="bouton secondaire fichier" title="Joindre la photo d'un courrier reçu">Photo
           <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,application/pdf">
         </label>
         <button class="bouton secondaire" type="button" id="nouvelle">Nouvelle conversation</button>
@@ -674,13 +678,39 @@ function ajouterErreur(contenu, question) {
 
 async function poser() {
   const question = champ.value.trim();
-  if (question.length < 3 || bouton.disabled) return;
+  if (bouton.disabled) return;
+
+  // Photo jointe : elle part d'abord. Le message, s'il y en a un, est
+  // ensuite envoyé normalement (routeur → agent questions, qui relit le
+  // document avec son outil lire_document_recu).
+  if (photoJointe) {
+    const fichier = photoJointe;
+    photoJointe = null;
+    afficherPhotoJointe();
+    champ.value = ""; champ.style.height = "auto";
+    bouton.disabled = true;
+    const lu = await envoyerPhoto(fichier, question);
+    bouton.disabled = false;
+    if (!lu || question.length < 3) {
+      fil.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    return poserMessage(question, false);
+  }
+  if (question.length < 3) return;
+  return poserMessage(question, true);
+}
+
+// afficherQuestion : false quand la question est déjà affichée avec la photo.
+async function poserMessage(question, afficherQuestion) {
   const profil = profilCourant();
 
   $("accueil").hidden = true;
   $("suggestions").hidden = true;
   const precision = [libellePublic(profil.public), profil.commune].filter(Boolean).join(", ");
-  ajouter(`<div class="question-utilisateur" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
+  if (afficherQuestion) {
+    ajouter(`<div class="question-utilisateur" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
+  }
   champ.value = ""; champ.style.height = "auto";
   bouton.disabled = true; bouton.textContent = "Recherche…";
   const attente = ajouter(`<div class="attente">L'agent travaille<span class="ligne"></span></div>`);
@@ -769,42 +799,86 @@ function blocDocument(r) {
   </div>`;
 }
 
-$("photo").addEventListener("change", async (ev) => {
+// Photo jointe : choisir un fichier ne l'envoie PAS. Il est mis en attente
+// (étiquette au-dessus du champ), la personne peut écrire un message, puis
+// « Envoyer » envoie les deux : la photo d'abord, le message ensuite.
+let photoJointe = null;
+const TAILLE_MAX = 5 * 1024 * 1024;           // 5 Mo, comme photo.verifier()
+
+function afficherPhotoJointe() {
+  const zone = $("piece-jointe");
+  if (!photoJointe) {
+    zone.hidden = true;
+    zone.innerHTML = "";
+    champ.placeholder = AGENTS[agentCourant].placeholder;
+    return;
+  }
+  zone.hidden = false;
+  zone.innerHTML = `Photo jointe : <strong>${echapper(photoJointe.name)}</strong>
+    <button type="button" class="lien" id="retirer-photo">Retirer</button>`;
+  $("retirer-photo").addEventListener("click", () => { photoJointe = null; afficherPhotoJointe(); });
+  champ.placeholder = "Ajoutez une question sur ce document (facultatif), puis Envoyer";
+}
+
+$("photo").addEventListener("change", (ev) => {
   const fichier = ev.target.files[0];
-  ev.target.value = "";                       // permet de renvoyer le même fichier
-  if (!fichier || bouton.disabled) return;
+  ev.target.value = "";                       // permet de rechoisir le même fichier
+  if (!fichier) return;
+  if (fichier.size > TAILLE_MAX) {
+    ajouter(`<div class="erreur"><p><strong>Fichier trop lourd (5 Mo maximum).</strong></p></div>`);
+    return;
+  }
+  photoJointe = fichier;
+  afficherPhotoJointe();
+  champ.focus();
+});
+
+// Envoi de la photo à /api/photo (OCR, masquage, explication : photo.py).
+// Renvoie true si le document a été lu et expliqué.
+async function envoyerPhoto(fichier, question = "") {
   $("accueil").hidden = true;
   $("suggestions").hidden = true;
-  ajouter(`<div class="question-utilisateur">Photo envoyée : ${echapper(fichier.name)}</div>`);
-  bouton.disabled = true;
+  ajouter(`<div class="question-utilisateur" dir="auto">Photo envoyée : ${echapper(fichier.name)}${question ? `<br>${echapper(question)}` : ""}</div>`);
   const attente = ajouter(`<div class="attente">Lecture du document<span class="ligne"></span></div>`);
   try {
     const rep = await fetch("/api/photo", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type_mime: fichier.type, contenu_b64: await lireBase64(fichier), session_id: sessionId }),
+      // question : sert au serveur à expliquer le document dans la langue du message
+      body: JSON.stringify({ type_mime: fichier.type, contenu_b64: await lireBase64(fichier),
+                             session_id: sessionId, question: question || null }),
     });
     const r = await rep.json();
     attente.remove();
     if (r.session_id) sessionId = r.session_id;
     if (!rep.ok) {
       ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong></p><code>${echapper(r.detail || rep.status)}</code></div>`);
-    } else {
-      const el = ajouter(blocDocument(r));
-      // La question sur la règle générale (proposée par photo.py) est envoyée
-      // comme un message normal : routeur → agent questions → documents.
-      el.querySelectorAll("button[data-q]").forEach((b) =>
-        b.addEventListener("click", () => { champ.value = b.dataset.q; poser(); }));
-      choisirAgent("questions", false);
+      return false;
     }
+    choisirAgent("questions", false);
+    // Photo + message, document lu sans problème : la réponse de l'agent
+    // au message suit juste après. On n'affiche pas la carte complète, qui
+    // dirait la même chose (vu en test : résumé puis réponse identiques),
+    // seulement une ligne qui confirme la lecture et le masquage.
+    if (question.length >= 3 && !r.suspect && r.explication) {
+      const e = r.explication;
+      const masques = Object.entries(r.masques || {}).map(([nom, n]) => `${n} ${nom}`).join(", ");
+      ajouter(`<p class="compteur">Document lu : ${echapper(e.type_document)}, ${echapper(e.expediteur)}.${masques ? ` Masqué avant analyse : ${echapper(masques)}.` : ""}</p>`);
+      return true;
+    }
+    // Photo seule (ou document suspect) : la carte complète.
+    const el = ajouter(blocDocument(r));
+    // La question sur la règle générale (proposée par photo.py) est envoyée
+    // comme un message normal : routeur → agent questions → documents.
+    el.querySelectorAll("button[data-q]").forEach((b) =>
+      b.addEventListener("click", () => { champ.value = b.dataset.q; poser(); }));
+    return !r.suspect;
   } catch (err) {
     attente.remove();
     ajouter(`<div class="erreur"><p><strong>Le serveur est injoignable.</strong></p><code>${echapper(err)}</code></div>`);
-  } finally {
-    bouton.disabled = false;
-    fil.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+    return false;
   }
-});
+}
 
 // Informations du projet (corpus, résultats)
 function pourcent(x) { return x == null ? "–" : Math.round(x * 100) + " %"; }

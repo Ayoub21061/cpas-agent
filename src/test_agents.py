@@ -106,6 +106,32 @@ def test_lettre_brouillon():
     assert s.documents_produits
 
 
+def test_lettre_traduire_le_brouillon():
+    """« I don't understand French » après un brouillon : traduction fidèle par
+    traduire_brouillon, affichée telle quelle (retour direct)."""
+    s = obtenir_session()
+    s.documents_produits.append({"objet": "RDV", "texte": "Objet : Demande de rendez-vous"})
+    traduction = "Here is the translation of your draft. Subject: Appointment request."
+    agents.get_llm = lambda: None
+    agents.get_llm_traduction = lambda _llm: faux_llm(AIMessage(content=traduction))
+    llm = faux_llm(appel("traduire_brouillon"))
+    r = agents.executer_agent("lettre", "I don't understand French, what did you write?",
+                              s, llm=llm, langue="en")
+    assert r["outils_appeles"] == ["traduire_brouillon"]
+    assert r["reponse"] == traduction and not r["lettres"] and r["tache_en_cours"] is False
+
+
+def test_lettre_en_anglais_refusee():
+    """Garde-fou : rediger_lettre refuse une lettre qui n'est pas en français."""
+    s = obtenir_session()
+    llm = faux_llm(appel("rediger_lettre", destinataire="CPAS", objet="Appointment",
+                         corps="Dear Sir or Madam, I would like to request an appointment "
+                               "with a social worker. Kind regards, Sam Dupont"),
+                   AIMessage(content="I will translate it instead."))
+    r = agents.executer_agent("lettre", "write it in English", s, llm=llm, langue="en")
+    assert not r["lettres"] and not s.documents_produits
+
+
 def test_condition_arret():
     """Un LLM qui appelle des outils sans fin est arrêté par la limite d'itérations."""
     s = obtenir_session()

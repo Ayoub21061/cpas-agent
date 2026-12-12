@@ -42,6 +42,11 @@ CAS = [
     ("Je m'appelle Sam Dupont, c'est pour un rendez-vous avec une assistante sociale", "lettre",
      "Voici le brouillon de votre lettre pour demander un rendez-vous au CPAS de Jette.", "lettre"),
 
+    ("but i don't speak french, explain me the mail. I can't sign something i don't understand",
+     "lettre", "Votre brouillon est prêt. Complétez votre adresse, puis envoyez-le.", "lettre"),
+    ("can you translate this mail for me", "lettre",
+     "Votre brouillon est prêt. Complétez votre adresse, relisez-le, puis envoyez-le.", "lettre"),
+
     # 3. Réponses courtes à une question de l'agent : on reste sur l'agent actuel
     #    (règle du code est_reponse_courte depuis la v2 : pas d'appel au LLM)
     ("2", "situation", "Combien d'enfants avez-vous ?", "situation"),
