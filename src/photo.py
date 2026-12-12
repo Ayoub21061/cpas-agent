@@ -199,8 +199,10 @@ def expliquer(texte_masque, langue="fr", llm=None):
         })
         if sortie["parsed"] is not None:
             break
-    return sortie["parsed"], {"modele": modele, "latence_s": latence, "tentatives": tentative}
-
+    return sortie["parsed"], {"modele": modele, "latence_s": latence, "tentatives": tentative,
+                              "tokens_entree": usage.get("input_tokens"),
+                              "tokens_sortie": usage.get("output_tokens")}
+                              
 def analyser(texte_masque, langue="fr", llm=None):
     """
     Couche 3 : décision finale. Si le code OU le modèle juge le document

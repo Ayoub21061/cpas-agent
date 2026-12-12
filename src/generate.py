@@ -27,6 +27,13 @@ from search import search
 
 from metadata import load_sources
 
+from contextvars import ContextVar
+
+# Identifiant de la requête web en cours (fixé par app.py) : chaque appel au
+# LLM journalisé pendant cette requête le porte, pour additionner les appels
+# d'une même question (impact par type de requête, impact.py).
+REQUETE = ContextVar("requete", default=None)
+
 load_dotenv()
 
 # PROMPT_PATH = Path("prompts/answer.yaml")
@@ -196,6 +203,7 @@ def format_contexte(resultats):
 # 4. Journalisation (pour mesurer coût, latence et impact environnemental)
 def log_call(entree):
     """Ajoute une ligne JSON par appel au LLM dans logs/llm_calls.jsonl."""
+    entree.setdefault("requete", REQUETE.get())
     LOG_PATH.parent.mkdir(exist_ok=True)
     with open(LOG_PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(entree, ensure_ascii=False) + "\n")
@@ -227,6 +235,7 @@ def traduire_pour_recherche(question, langue, llm):
         "tokens_entree": usage.get("input_tokens"),
         "tokens_sortie": usage.get("output_tokens"),
         "latence_s": round(latence, 3),
+        
     })
     # return message.content.strip()
     # Sécurité : on ne garde que la première ligne non vide, sans mise en forme,

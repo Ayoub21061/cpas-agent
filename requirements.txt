@@ -12,4 +12,4 @@ PyYAML==6.0.3
 uvicorn==0.54.0
 langchain-ollama==1.2.0
 langgraph==1.2.25
-mistralai==3.11.0
+mistralai==3.11.0ecologits==0.12.0

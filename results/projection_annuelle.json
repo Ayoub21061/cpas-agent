@@ -1,0 +1,60 @@
+{
+  "hypotheses": {
+    "beneficiaires": 47304,
+    "scenarios": {
+      "bas": [
+        0.05,
+        2
+      ],
+      "central": [
+        0.2,
+        4
+      ],
+      "haut": [
+        0.5,
+        8
+      ]
+    },
+    "mix": {
+      "questions (fr)": 0.35,
+      "questions (autre langue)": 0.15,
+      "situation (fr)": 0.12,
+      "situation (autre langue)": 0.05,
+      "lettre (fr)": 0.05,
+      "photo": 0.15,
+      "hors_sujet": 0.1,
+      "urgence": 0.03
+    },
+    "types_substitues": [
+      "questions (fr)",
+      "questions (autre langue)",
+      "lettre (fr)"
+    ]
+  },
+  "requete_moyenne": {
+    "wh": 0.06979852667717745,
+    "gco2e_fra": 0.005124188936730504,
+    "gco2e_wor": 0.03421970478211192,
+    "wh_sans_garde_fous": 0.07781348103158761
+  },
+  "scenarios": {
+    "bas": {
+      "requetes": 56764.8,
+      "kwh": 3.9620994071246427,
+      "kgco2e_fra": 0.2908735601557197,
+      "kgco2e_wor": 1.9424746980156269
+    },
+    "central": {
+      "requetes": 454118.4,
+      "kwh": 31.69679525699714,
+      "kgco2e_fra": 2.3269884812457575,
+      "kgco2e_wor": 15.539797584125015
+    },
+    "haut": {
+      "requetes": 2270592.0,
+      "kwh": 158.4839762849857,
+      "kgco2e_fra": 11.63494240622879,
+      "kgco2e_wor": 77.69898792062506
+    }
+  }
+}

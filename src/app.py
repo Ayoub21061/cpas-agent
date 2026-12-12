@@ -51,6 +51,9 @@ from langue import detecter_langue, hors_sujet, pas_de_reponse
 from memoire import obtenir_session, oublier_session
 from routeur import router_complet
 
+import uuid
+from generate import REQUETE
+
 ROOT = Path(__file__).resolve().parent.parent
 
 app = FastAPI(title="Assistant CPAS")
@@ -132,6 +135,11 @@ class Demande(BaseModel):
     # il le garde en cas de doute, mais peut en choisir un autre.
     agent: Literal["questions", "situation", "lettre"] = "questions"
 
+def fin_requete(type_requete, langue, suivi=False):
+    """Une ligne de log par requête : son type, pour regrouper ensuite ses
+    appels au LLM (impact.py). Aucune question ni réponse n'y est écrite."""
+    log_call({"date": datetime.now(timezone.utc).isoformat(), "etape": "requete",
+              "type": type_requete, "langue": langue, "suivi": suivi})
 
 def traiter(classe, question, session, langue):
     """
@@ -158,6 +166,7 @@ def traiter(classe, question, session, langue):
 @app.post("/api/ask")
 def ask(demande: Demande):
     question = demande.question.strip()
+    REQUETE.set(uuid.uuid4().hex[:12])
 
     # Mémoire : session existante, ou nouvelle (identifiant inconnu ou expiré).
     session = obtenir_session(demande.session_id)
@@ -175,6 +184,7 @@ def ask(demande: Demande):
     if urgence:
         # Pas d'appel au modèle ; on ne garde pas ce message dans l'historique
         # (contenu sensible, et inutile pour reformuler la question suivante).
+        fin_requete("urgence", langue)
         return {"urgence": urgence, "reponse": None, "trouve": False,
                 "sources": [], "extraits": [], "usage": None,
                 "langue": langue, "session_id": session.id}
@@ -233,6 +243,8 @@ def ask(demande: Demande):
         })
 
     session.ajouter_echange(question, r["reponse"])
+    suivi = len(session.historique) > 1      # l'échange actuel vient d'être ajouté
+    fin_requete(r.get("agent") or r.get("categorie") or "?", langue, suivi)
     return {"urgence": None, **r, "session_id": session.id}
 
 
@@ -251,6 +263,7 @@ class Photo(BaseModel):
 
 @app.post("/api/photo")
 def lire_photo(demande: Photo):
+    REQUETE.set(uuid.uuid4().hex[:12])
     session = obtenir_session(demande.session_id)
     # Langue de l'explication : celle du message écrit avec la photo s'il y
     # en a un (« explain this letter » → en anglais), sinon celle de la
@@ -276,6 +289,7 @@ def lire_photo(demande: Photo):
         # Log de l'OCR : il consomme aussi de l'énergie. Jamais le texte lu.
         log_call({"date": datetime.now(timezone.utc).isoformat(), "etape": "ocr",
                   "modele": lu["modele"], "nb_pages": lu["nb_pages"],
+                  "nb_caracteres": len(lu["texte"]),
                   "latence_s": lu["latence_s"]})
 
         # 3. Masquage AVANT tout appel au LLM et avant la session
@@ -297,6 +311,7 @@ def lire_photo(demande: Photo):
     # contenu comme un fait, et on ne le met PAS dans la session, pour qu'il
     # ne puisse pas influencer les agents ensuite.
     if analyse["suspect"]:
+        fin_requete("photo", langue)
         return {**base, "suspect": True, "explication": None,
                 "raison": analyse["raison_modele"] or "Phrases adressées à un assistant détectées.",
                 "motifs": analyse["motifs_code"]}
@@ -311,6 +326,7 @@ def lire_photo(demande: Photo):
     # compris par le routeur et par la reformulation.
     session.ajouter_echange("[Photo d'un document reçu]",
                             explication["resume"] if explication else "Document lu.")
+    fin_requete("photo", langue)
     return {**base, "suspect": False, "explication": explication}
 
 
