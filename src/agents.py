@@ -11,8 +11,8 @@ jusqu'à une réponse finale, ou jusqu'à la limite d'itérations (condition d'a
     questions      questions libres + comprendre un doc  chercher_dans_documents (retour direct),
                                                          lire_document_recu, trouver_cpas_competent
     situation      ma situation + constituer mon dossier lire_profil, mettre_a_jour_profil,
-                                                         chercher_dans_documents, trouver_cpas_competent
-    lettre         écrire une lettre                     lire_profil, chercher_dans_documents,
+                                                         chercher_dans_documents, trouver_cpas_competent, estimer_revenu_integration
+    lettre         écrire une lettre                     lire_profil, chercher_dans_documents, 
                                                          rediger_lettre, lire_brouillon,
                                                          traduire_brouillon
 
@@ -56,6 +56,7 @@ from langchain_core.tools import tool
 from langgraph.errors import GraphRecursionError
 from langgraph.prebuilt import create_react_agent
 
+
 # LangGraph 1.x annonce que create_react_agent passera dans le paquet
 # `langchain` (create_agent) en version 2.0. Il marche normalement avec la
 # version fixée dans requirements.txt : on masque l'avertissement.
@@ -65,6 +66,8 @@ from generate import (get_llm, get_llm_agent, get_llm_traduction, load_prompt, l
                       repondre_depuis_documents)
 from langue import detecter_langue, nom_langue, pas_de_reponse
 from memoire import LONGUEUR_REPONSE, NB_ECHANGES_PROMPT, pose_une_question
+from eligibilite import estimer_ris
+from photo import CONSIGNES_LANGUE
 
 AGENTS = ("questions", "situation", "lettre")
 # PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
@@ -72,8 +75,8 @@ AGENTS = ("questions", "situation", "lettre")
 # Version du prompt utilisée par chaque agent (un fichier par version,
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
-    "questions": Path("prompts/agent_questions_v2.yaml"),
-    "situation": Path("prompts/agent_situation_v2.yaml"),
+    "questions": Path("prompts/agent_questions_v3.yaml"),
+    "situation": Path("prompts/agent_situation_v3.yaml"),
     "lettre": Path("prompts/agent_lettre_v3.yaml"),
 }
 
@@ -362,6 +365,58 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         })
         return _texte(sortie).strip()
 
+    # Estimation du revenu d'intégration : le CALCUL est fait par le code
+    # (eligibilite.py, barèmes officiels du SPP IS), jamais par le LLM. Le
+    # LLM ne fait que rassembler les réponses de la personne. Les montants
+    # ne sont pas enregistrés dans le profil (minimisation des données).
+    @tool
+    def estimer_revenu_integration(
+            vit_avec: Literal["seul", "partenaire", "autres_adultes"],
+            enfants_mineurs_a_charge: int = 0,
+            revenus_travail_de_la_personne: float = 0,
+            allocations_de_la_personne: float = 0,
+            autres_revenus_de_la_personne: float = 0,
+            revenus_exoneres: float = 0,
+            commence_travail_avec_ris_ou_etudiant_piis: bool = False,
+            etudiant_moins_25_ans: bool = False,
+            epargne: float = 0, revenus_partenaire: float = 0,
+            revenus_parents_ou_enfants_majeurs: list[float] = []) -> str:
+        """Estime le montant du revenu d'intégration (RIS) avec les barèmes
+        officiels. Tous les montants sont NETS et PAR MOIS, en euros, tels que
+        la personne les a donnés (épargne : montant total). N'invente aucun
+        montant : 0 si la personne dit ne rien recevoir.
+        vit_avec : seul ; partenaire (couple) ; autres_adultes (parents,
+        colocataires, famille...).
+        revenus_*_de_la_personne : revenus de la personne qui DEMANDE l'aide,
+        uniquement les siens. revenus_travail : salaire, job étudiant ;
+        allocations : chômage, mutuelle, pension ; autres : pension
+        alimentaire pour soi... Les revenus du conjoint ou partenaire vont
+        UNIQUEMENT dans revenus_partenaire, ceux des parents ou enfants
+        majeurs UNIQUEMENT dans revenus_parents_ou_enfants_majeurs.
+        revenus_exoneres : allocations familiales, pension alimentaire pour
+        les enfants, bourse d'études (non comptés, mais à signaler).
+        commence_travail_avec_ris_ou_etudiant_piis : la personne reçoit déjà le
+        RIS et commence à travailler, ou étudiant avec un projet (PIIS).
+        revenus_partenaire : 0 si le partenaire reçoit lui-même le RIS.
+        revenus_parents_ou_enfants_majeurs : un montant par parent ou enfant
+        majeur qui vit sous le même toit."""
+        if commence_travail_avec_ris_ou_etudiant_piis:
+            exo = "etudiant" if etudiant_moins_25_ans else "generale"
+        else:
+            exo = "aucune"
+        try:
+            r = estimer_ris(vit_avec, enfants_mineurs_a_charge, revenus_travail_de_la_personne,
+                            allocations_de_la_personne, autres_revenus_de_la_personne,
+                            revenus_exoneres, exo, epargne,
+                            revenus_partenaire, revenus_parents_ou_enfants_majeurs)
+        except ValueError as e:
+            return f"Calcul impossible : {e} Pose une question pour corriger."
+        contexte["estimation"] = r          # pour l'afficher sur le site plus tard
+        return json.dumps({k: r[k] for k in (
+            "montant_texte", "montant_mensuel_estime", "categorie", "montant_maximum_mensuel",
+            "detail", "conditions_a_verifier", "limites", "baremes_du", "avertissement")},
+            ensure_ascii=False)
+
     # Passage de relais : l'agent rend la main quand la demande n'est pas de
     # son rôle ou qu'il n'a pas l'outil pour la réaliser. Retour direct : la
     # boucle s'arrête, et app.py demande au routeur un autre agent.
@@ -382,6 +437,8 @@ def construire_outils(session, contexte, langue_reponse, message=""):
                       rendre_la_main],
         "lettre": [lire_profil, chercher, rediger_lettre, lire_brouillon, traduire_brouillon,
                    rendre_la_main],
+        "situation": [lire_profil, mettre_a_jour_profil, chercher, trouver_cpas_competent,
+                      estimer_revenu_integration, rendre_la_main],
     }
 
 
@@ -468,8 +525,13 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     outils = construire_outils(session, contexte, langue, message)[nom]
 
     systeme, version = charger_prompt_agent(nom)
-    agent = create_react_agent(llm, outils,
-                               prompt=SystemMessage(systeme.format(langue=nom_langue(langue))))
+        # Vocabulaire belge propre à la langue (CPAS → OCMW, revenu d'intégration
+    # → leefloon...), choisi par le code : même consigne que la lecture de
+    # documents (photo.py), pour que l'agent et la photo disent la même chose.
+    texte_systeme = systeme.format(langue=nom_langue(langue))
+    if CONSIGNES_LANGUE.get(langue):
+        texte_systeme += "\n\n" + CONSIGNES_LANGUE[langue]
+    agent = create_react_agent(llm, outils, prompt=SystemMessage(texte_systeme))
 
     journal = JournalAgent(nom, version, message)
     entree = {"messages": messages_historique(session.historique) + [HumanMessage(message)]}

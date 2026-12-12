@@ -1,0 +1,43 @@
+{
+  "valable_depuis": "2026-09-01",
+  "sources": [
+    "https://primabook.mi-is.be/fr/droit-lintegration-sociale/montants-ris",
+    "https://primabook.mi-is.be/fr/droit-lintegration-sociale/le-calcul-des-ressources",
+    "https://www.uvcw.be/aide-sociale/etudes/art-3768"
+  ],
+  "note": "Montants indexés au 1/9/2026 (SPP Intégration sociale, Primabook). À mettre à jour à chaque indexation : seul ce fichier change.",
+
+  "montants_annuels": {
+    "cohabitant": 10938.74,
+    "isole": 16408.11,
+    "famille_a_charge": 22174.69
+  },
+
+  "exoneration_categorie_annuelle": {
+    "_article": "art. 22 §2 AR 11/07/2002 (montants non indexés), appliquée seulement si les ressources sont inférieures au montant de la catégorie",
+    "cohabitant": 155,
+    "isole": 250,
+    "famille_a_charge": 310
+  },
+
+  "exoneration_isp_mensuelle": {
+    "_article": "art. 35 AR 11/07/2002 : revenus du travail, personne qui commence à travailler en recevant le RIS (3 ans sur 6) ou étudiant de moins de 25 ans avec PIIS",
+    "generale": 321.99,
+    "etudiant": 321.99,
+    "metier_en_penurie": 461.45
+  },
+
+  "seuil_cohabitant_mensuel": {
+    "_article": "art. 34 AR 11/07/2002 (modifié au 1/3/2026) : partenaire et débiteurs d'aliments majeurs cohabitants, seule la part au-dessus du montant cohabitant compte",
+    "montant": 911.56
+  },
+
+  "capitaux_mobiliers": {
+    "_article": "art. 27 AR 11/07/2002 : revenu annuel fictif par tranches",
+    "tranches": [
+      {"jusqu_a": 6200, "taux": 0.0},
+      {"jusqu_a": 12500, "taux": 0.06},
+      {"jusqu_a": null, "taux": 0.10}
+    ]
+  }
+}

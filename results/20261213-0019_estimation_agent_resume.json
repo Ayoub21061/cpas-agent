@@ -1,0 +1,7 @@
+{
+  "nb_cas": 10,
+  "cas_reussis": "10/10",
+  "extraction_exacte": "10/10",
+  "prompt": "prompts/agent_situation_v3.yaml",
+  "date": "2026-12-13T00:19"
+}
