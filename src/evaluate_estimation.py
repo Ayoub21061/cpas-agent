@@ -138,9 +138,13 @@ def verifier(cas, r, outils, calculs):
         manques.append("avertissement absent")
     if cas["langue"] == "fr" and re.search(r"vous avez droit", reponse, re.I):
         manques.append("« vous avez droit »")
-    motif = SEJOUR.get(cas["langue"])
-    if attendu > 0 and motif and not re.search(motif, reponse, re.I):
-        manques.append("condition de séjour absente ou déformée")
+    e = r.get("estimation")
+    if not e:
+        manques.append("pas de cadre d'estimation")
+    elif cas["langue"] in ("fr", "nl", "en") and e["langue_conditions"] != cas["langue"]:
+        manques.append(f"conditions en {e['langue_conditions']} au lieu de {cas['langue']}")
+    if cas["langue"] == "fr" and "Ressources comptées" in reponse:
+        manques.append("détail recopié dans la réponse (doublon du cadre)")
     return manques, attendu
 
 

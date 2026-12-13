@@ -76,7 +76,7 @@ AGENTS = ("questions", "situation", "lettre")
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v3.yaml"),
-    "situation": Path("prompts/agent_situation_v3.yaml"),
+    "situation": Path("prompts/agent_situation_v4.yaml"),
     "lettre": Path("prompts/agent_lettre_v3.yaml"),
 }
 
@@ -415,14 +415,19 @@ def construire_outils(session, contexte, langue_reponse, message=""):
             r = estimer_ris(vit_avec, enfants_mineurs_a_charge, revenus_travail_de_la_personne,
                             allocations_de_la_personne, autres_revenus_de_la_personne,
                             revenus_exoneres, exo, epargne,
-                            revenus_partenaire, revenus_parents_ou_enfants_majeurs)
+                            revenus_partenaire, revenus_parents_ou_enfants_majeurs, langue=langue_reponse)
         except ValueError as e:
             return f"Calcul impossible : {e} Pose une question pour corriger."
-        contexte["estimation"] = r          # pour l'afficher sur le site plus tard
-        return json.dumps({k: r[k] for k in (
-            "montant_texte", "montant_mensuel_estime", "categorie", "montant_maximum_mensuel",
-            "detail", "conditions_a_verifier", "limites", "baremes_du", "avertissement")},
-            ensure_ascii=False)
+        contexte["estimation"] = r          # affichée par le site dans un cadre (index.html)
+        sortie = {k: r[k] for k in ("montant_texte", "montant_mensuel_estime", "categorie")}
+        if r["conditions_traduites"]:
+            sortie["cadre"] = ("Le détail du calcul, les conditions à vérifier et "
+                                "l'avertissement sont affichés à la personne dans un cadre, "
+                                "dans sa langue. Ne les recopie pas.")
+        else:
+            # Pas de traduction fixe : le cadre est en français, l'agent traduit.
+            sortie["conditions_a_traduire"] = r["conditions_a_verifier"]
+        return json.dumps(sortie, ensure_ascii=False)
 
     # Passage de relais : l'agent rend la main quand la demande n'est pas de
     # son rôle ou qu'il n'a pas l'outil pour la réaliser. Retour direct : la
@@ -528,7 +533,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
     if nom not in AGENTS:
         raise ValueError(f"Agent inconnu : {nom}")
     llm = llm or get_llm_agent()
-    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None, "traduction": False}
+    contexte = {"sources": [], "rag": [], "lettres": [], "transfert": None, "traduction": False, "estimation": None}
     outils = construire_outils(session, contexte, langue, message)[nom]
 
     systeme, version = charger_prompt_agent(nom)
@@ -567,6 +572,7 @@ def executer_agent(nom, message, session, langue="fr", llm=None):
                 "extraits": extraits or [], "usage": usage, "langue": langue,
                 "question_recherche": None, "categorie": categorie, "agent": nom,
                 "outils_appeles": outils_appeles, "lettres": contexte["lettres"],
+                "estimation": contexte["estimation"],
                 "transfert": contexte["transfert"], "tache_en_cours": False}
 
     # Limite atteinte (ou rien produit) : message fixe, et pas de sources,

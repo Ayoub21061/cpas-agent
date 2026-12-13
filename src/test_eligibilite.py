@@ -102,6 +102,17 @@ def test_resultat_toujours_prudent():
     assert "CPAS" in r["avertissement"]
     assert r["conditions_a_verifier"] and r["sources"]
 
+def test_conditions_dans_la_langue():
+    from eligibilite import CONDITIONS
+    assert estimer_ris(vit_avec="seul", langue="nl")["conditions_a_verifier"] == CONDITIONS["nl"]
+    assert "OCMW" in estimer_ris(vit_avec="seul", langue="nl")["avertissement"]
+    # langue sans traduction fixe : français, et l'agent traduira
+    r = estimer_ris(vit_avec="seul", langue="ar")
+    assert not r["conditions_traduites"] and r["conditions_a_verifier"] == CONDITIONS["fr"]
+    # la condition de séjour garde son sens dans chaque langue
+    assert all(any(m in c for c in CONDITIONS[l]) for l, m in
+               [("fr", "ouvre le droit"), ("nl", "recht geeft"), ("en", "entitlement")])
+
 
 def test_entrees_invalides():
     with pytest.raises(ValueError):

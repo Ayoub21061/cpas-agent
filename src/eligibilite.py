@@ -41,13 +41,39 @@ NOMS_CATEGORIES = {"cohabitant": "cohabitant (catégorie 1 : vous vivez avec d'a
                    "isole": "isolé (catégorie 2 : vous vivez seul)",
                    "famille_a_charge": "famille à charge (catégorie 3 : avec au moins un enfant mineur)"}
 
-CONDITIONS_A_VERIFIER = [
-    "résider en Belgique de manière habituelle et effective",
-    "nationalité ou titre de séjour qui ouvre le droit au revenu d'intégration",
-    "avoir 18 ans (ou y être assimilé : enfant à charge, enceinte, mineur émancipé)",
-    "être disposé à travailler, sauf raisons de santé ou d'équité (par exemple des études)",
-    "avoir demandé les autres aides auxquelles on a droit (chômage, pension alimentaire...)",
-]
+# Conditions non financières, traduites UNE FOIS par nous : le modèle ne les
+# reformule plus (il avait écrit « titre de séjour valide », ce qui est faux :
+# tous les titres de séjour n'ouvrent pas le droit). Autres langues : français,
+# et l'agent les traduit dans sa réponse.
+CONDITIONS = {
+    "fr": [
+        "résider en Belgique de manière habituelle et effective",
+        "nationalité ou titre de séjour qui ouvre le droit au revenu d'intégration",
+        "avoir 18 ans (ou y être assimilé : enfant à charge, enceinte, mineur émancipé)",
+        "être disposé à travailler, sauf raisons de santé ou d'équité (par exemple des études)",
+        "avoir demandé les autres aides auxquelles on a droit (chômage, pension alimentaire...)",
+    ],
+    "nl": [
+        "gewoonlijk en daadwerkelijk in België verblijven",
+        "een nationaliteit of verblijfsvergunning die recht geeft op het leefloon (revenu d'intégration)",
+        "18 jaar zijn (of daarmee gelijkgesteld: kind ten laste, zwanger, ontvoogde minderjarige)",
+        "bereid zijn om te werken, behalve om gezondheids- of billijkheidsredenen (bijvoorbeeld studies)",
+        "de andere uitkeringen aangevraagd hebben waarop men recht heeft (werkloosheid, onderhoudsgeld...)",
+    ],
+    "en": [
+        "live in Belgium on a habitual and actual basis",
+        "have a nationality or residence permit that gives entitlement to the integration income (revenu d'intégration)",
+        "be 18 (or treated as such: dependent child, pregnancy, emancipated minor)",
+        "be willing to work, except for health or equity reasons (for example studies)",
+        "have applied for the other benefits you are entitled to (unemployment, maintenance payments...)",
+    ],
+}
+CONDITIONS_A_VERIFIER = CONDITIONS["fr"]
+AVERTISSEMENTS = {
+    "fr": "Estimation indicative : seule la décision du CPAS, après l'enquête sociale, fait foi.",
+    "nl": "Indicatieve schatting: alleen de beslissing van het OCMW, na het sociaal onderzoek, telt.",
+    "en": "Indicative estimate: only the decision of the CPAS, after the social enquiry, counts.",
+}
 LIMITES = [
     "les biens immobiliers (maison, terrain) ne sont pas pris en compte ici",
     "le CPAS peut, par équité, ne pas compter les revenus des parents ou enfants majeurs",
@@ -89,7 +115,7 @@ def estimer_ris(vit_avec="seul", enfants_mineurs_a_charge=0,
                 revenus_travail=0.0, allocations=0.0, autres_revenus=0.0,
                 revenus_exoneres=0.0, exoneration_isp="aucune", epargne=0.0,
                 revenus_partenaire=0.0, revenus_parents_ou_enfants_majeurs=(),
-                baremes=None):
+                baremes=None, langue="fr"):
     """
     Tous les montants sont NETS et MENSUELS (sauf l'épargne : capital total).
     revenus_partenaire : 0 si le partenaire n'a pas de revenus ou reçoit
@@ -176,6 +202,10 @@ def estimer_ris(vit_avec="seul", enfants_mineurs_a_charge=0,
         "baremes_anciens": (date.today() - date.fromisoformat(b["valable_depuis"])).days > 365,
         "sources": b["sources"],
         "avertissement": "Estimation indicative : seule la décision du CPAS, après l'enquête sociale, fait foi.",
+        "conditions_a_verifier": CONDITIONS.get(langue, CONDITIONS["fr"]),
+        "conditions_traduites": langue in CONDITIONS,
+        "langue_conditions": langue if langue in CONDITIONS else "fr",
+        "avertissement": AVERTISSEMENTS.get(langue, AVERTISSEMENTS["fr"]),
     }
 
 
