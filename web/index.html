@@ -123,7 +123,7 @@
   }
 
   /* Profil */
-  .profil { position: sticky; top: 5.2rem; align-self: start; }
+  .profil { position: sticky; top: 5.2rem; align-self: start; max-height: calc(100vh - 6rem); overflow: auto; padding: 0 0.35rem 1rem 0; }
   .profil h2 { font-size: var(--t-titre3); margin-bottom: 0.35rem; }
   .profil .intro { color: var(--gris); font-size: var(--t-petit); margin: 0 0 1.25rem; }
   fieldset { border: 0; padding: 0; margin: 0 0 1.4rem; }
@@ -152,6 +152,24 @@
   }
   select:hover { border-color: #B9C2D6; }
   .aide { color: var(--gris); font-size: var(--t-petit); margin: 0.5rem 0 0; }
+  .champs-profil { display: grid; gap: 0.85rem; }
+  .champ-profil { display: grid; gap: 0.3rem; font-size: var(--t-petit); font-weight: 700; }
+  .champ-profil input[type="text"] {
+    font: inherit; font-weight: 400; width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--trait);
+    border-radius: 12px; background: var(--feuille); color: var(--encre);
+  }
+  .champ-profil input[type="text"]:hover { border-color: #B9C2D6; }
+  .champ-profil select { font-weight: 400; }
+  .champ-profil.retenu select, .champ-profil.retenu input { border-color: var(--vert); animation: retenu 1.6s ease both; }
+  @keyframes retenu { 0% { box-shadow: 0 0 0 0 rgba(31, 110, 78, 0.45); } 100% { box-shadow: 0 0 0 8px rgba(31, 110, 78, 0); } }
+  .etat-profil { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--gris); min-height: 1.2em; margin: 0.75rem 0 0; }
+  .etat-profil.erreur { color: var(--rouge); font-weight: 700; }
+  .etat-profil svg { width: 0.9rem; height: 0.9rem; }
+  .profil-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+  .invitation-profil { display: flex; align-items: center; gap: 0.75rem; text-align: left; margin: 0 auto 1.25rem; max-width: 560px;
+    background: var(--bic-pale); border-radius: 14px; padding: 0.75rem 0.9rem; font-size: var(--t-petit); }
+  .invitation-profil svg { width: 1.3rem; height: 1.3rem; color: var(--bic); flex: none; }
+  .invitation-profil button { margin-left: auto; }
   .garanties { list-style: none; padding: 1rem 0 0; margin: 0; border-top: 1px solid var(--trait); display: grid; gap: 0.7rem; }
   .garanties li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.55rem; font-size: var(--t-petit); color: var(--gris); }
   .garanties svg { width: 1.1rem; height: 1.1rem; margin-top: 0.15rem; color: var(--vert); }
@@ -493,28 +511,51 @@
   <aside class="profil" id="profil" aria-label="Votre situation">
     <button class="icone-bouton fermer-profil" type="button" id="fermer-profil" aria-label="Fermer"><svg><use href="#i-fermer"/></svg></button>
     <h2>Votre situation</h2>
-    <p class="intro">Pli adapte ses réponses aux règles qui vous concernent.</p>
-    <fieldset>
-      <legend>Vous êtes</legend>
-      <div class="puces">
-        <label class="puce"><input type="radio" name="public" value="général" checked><span>Une personne en général</span></label>
-        <label class="puce"><input type="radio" name="public" value="étudiant"><span>Étudiant ou étudiante</span></label>
-        <label class="puce"><input type="radio" name="public" value="sans-abri"><span>Sans abri</span></label>
-      </div>
-    </fieldset>
-    <fieldset>
-      <legend><label for="commune">Votre commune</label></legend>
-      <select id="commune">
-        <option value="">Je ne sais pas ou autre</option>
-        <option>Anderlecht</option><option>Auderghem</option><option>Berchem-Sainte-Agathe</option>
-        <option>Bruxelles</option><option>Etterbeek</option><option>Evere</option><option>Forest</option>
-        <option>Ganshoren</option><option>Ixelles</option><option>Jette</option><option>Koekelberg</option>
-        <option>Molenbeek-Saint-Jean</option><option>Saint-Gilles</option><option>Saint-Josse-ten-Noode</option>
-        <option>Schaerbeek</option><option>Uccle</option><option>Watermael-Boitsfort</option>
-        <option>Woluwe-Saint-Lambert</option><option>Woluwe-Saint-Pierre</option>
-      </select>
-      <p class="aide">Anderlecht, Etterbeek et Jette ont des documents propres. Ailleurs, Pli utilise les règles valables partout.</p>
-    </fieldset>
+    <p class="intro">Facultatif. Pli s'en sert pour adapter ses réponses, seulement pendant cette conversation. Ce qu'il retient de vos messages apparaît aussi ici : corrigez ou effacez ce que vous voulez.</p>
+    <!-- Formulaire du profil (branche feature/agents) : enregistré dans la
+         session (/api/profil), relu après chaque réponse (/api/session).
+         Les options et les règles de cohérence sont dans le script
+         (OPTIONS_PROFIL et REGLES_PROFIL) : un seul endroit à modifier. -->
+    <form id="form-profil" class="champs-profil" novalidate>
+      <label class="champ-profil" id="l-prenom">Prénom
+        <input type="text" id="p-prenom" maxlength="100" autocomplete="given-name" placeholder="Facultatif">
+      </label>
+      <label class="champ-profil" id="l-age">Âge
+        <select id="p-age"><option value="">Je préfère ne pas répondre</option></select>
+      </label>
+      <label class="champ-profil" id="l-commune">Commune où vous habitez
+        <select id="p-commune">
+          <option value="">Je ne sais pas ou autre</option>
+          <option>Anderlecht</option><option>Auderghem</option><option>Berchem-Sainte-Agathe</option>
+          <option>Bruxelles</option><option>Etterbeek</option><option>Evere</option><option>Forest</option>
+          <option>Ganshoren</option><option>Ixelles</option><option>Jette</option><option>Koekelberg</option>
+          <option>Molenbeek-Saint-Jean</option><option>Saint-Gilles</option><option>Saint-Josse-ten-Noode</option>
+          <option>Schaerbeek</option><option>Uccle</option><option>Watermael-Boitsfort</option>
+          <option>Woluwe-Saint-Lambert</option><option>Woluwe-Saint-Pierre</option>
+        </select>
+      </label>
+      <label class="champ-profil" id="l-situation_familiale">Avec qui vivez-vous ?
+        <select id="p-situation_familiale"><option value="">Je préfère ne pas répondre</option></select>
+      </label>
+      <label class="champ-profil" id="l-nb_enfants">Enfants à charge
+        <select id="p-nb_enfants"><option value="">Je préfère ne pas répondre</option></select>
+      </label>
+      <label class="champ-profil" id="l-statut">Situation
+        <select id="p-statut"><option value="">Je préfère ne pas répondre</option></select>
+      </label>
+      <label class="champ-profil" id="l-logement">Logement
+        <select id="p-logement"><option value="">Je préfère ne pas répondre</option></select>
+      </label>
+      <label class="champ-profil" id="l-sources_de_revenus">Revenus principaux
+        <select id="p-sources_de_revenus"><option value="">Je préfère ne pas répondre</option></select>
+      </label>
+      <label class="champ-profil" id="l-numero_dossier">Numéro de dossier au CPAS
+        <input type="text" id="p-numero_dossier" maxlength="40" placeholder="Sur les courriers du CPAS, si vous en avez un">
+      </label>
+      <p class="aide">Ne donnez jamais votre numéro de registre national ni votre numéro de compte.</p>
+    </form>
+    <p class="etat-profil" id="etat-profil" role="status"></p>
+    <div class="profil-actions"><button type="button" class="bouton secondaire" id="effacer-profil">Tout effacer</button></div>
     <ul class="garanties">
       <li><svg><use href="#i-bouclier"/></svg>Pli informe, il ne décide pas. Seul le CPAS décide, après avoir examiné votre situation.</li>
       <li><svg><use href="#i-bouclier"/></svg>Chaque réponse cite ses sources officielles.</li>
@@ -537,6 +578,11 @@
     <div class="accueil" id="accueil">
       <span class="pli-boite idle" id="pli-accueil" aria-hidden="true"></span>
       <h1 id="accueil-titre">Bonjour, je suis Pli. Que puis-je faire pour vous ?</h1>
+      <div class="invitation-profil" id="invitation-profil">
+        <svg aria-hidden="true"><use href="#i-profil"/></svg>
+        <span>Pour des réponses plus précises, dites-moi un peu votre situation. C'est facultatif.</span>
+        <button type="button" class="bouton secondaire" id="remplir-profil">Ma situation</button>
+      </div>
       <p id="accueil-texte">Je cherche la réponse dans des documents officiels sur le CPAS et je vous montre d'où vient chaque information. Si je ne trouve pas, je vous le dis.</p>
       <div class="exemples" id="exemples" aria-label="Exemples de questions"></div>
       <p class="compteur" id="corpus-info"></p>
@@ -692,16 +738,6 @@ function miseEnForme(texte) {
   return sur.split(/\n{2,}/).map((bloc) => `<p>${bloc.replace(/\n/g, "<br>")}</p>`).join("");
 }
 
-function libellePublic(p) {
-  return { "général": "Personne en général", "étudiant": "Étudiant ou étudiante", "sans-abri": "Personne sans abri" }[p] || p;
-}
-
-function profilCourant() {
-  return {
-    public: document.querySelector('input[name="public"]:checked').value,
-    commune: $("commune").value || null,
-  };
-}
 
 function toast(texte) {
   const t = $("toast");
@@ -749,8 +785,178 @@ function profilOuvert(ouvert) {
 $("ouvrir-profil").addEventListener("click", () => profilOuvert(true));
 $("fermer-profil").addEventListener("click", () => profilOuvert(false));
 $("voile-profil").addEventListener("click", () => profilOuvert(false));
-document.querySelectorAll('input[name="public"], #commune').forEach((el) =>
-  el.addEventListener("change", () => toast("Situation mise à jour")));
+$("remplir-profil").addEventListener("click", () => {
+  if (window.matchMedia("(max-width: 880px)").matches) profilOuvert(true);
+  else $("p-situation_familiale").focus();
+});
+
+// ---------- Profil de la session (formulaire de la branche feature/agents) ----------
+const CHAMPS_PROFIL = ["prenom", "age", "commune", "situation_familiale", "nb_enfants",
+                       "statut", "logement", "sources_de_revenus", "numero_dossier"];
+
+// Choix de chaque liste. La valeur affichée est aussi celle qui est
+// enregistrée dans le profil et lue par les agents (profil dans le prompt).
+const OPTIONS_PROFIL = {
+  age: ["moins de 18 ans", "18 à 24 ans", "25 à 64 ans", "65 ans et plus"],
+  situation_familiale: ["seule ou seul", "en couple", "seule ou seul avec enfant(s)",
+    "en couple avec enfant(s)", "chez mes parents", "en colocation", "hébergé chez quelqu'un"],
+  nb_enfants: ["0", "1", "2", "3", "4", "5 ou plus"],
+  statut: ["élève (enseignement secondaire)", "étudiant ou étudiante", "étudiant avec un job étudiant",
+    "travail (salarié)", "travail (indépendant)", "chômage", "maladie ou invalidité", "pension",
+    "sans revenu", "autre"],
+  logement: ["locataire", "logement social", "propriétaire", "kot étudiant", "chez les parents",
+    "hébergé gratuitement", "maison d'accueil ou foyer", "sans logement"],
+  sources_de_revenus: ["salaire", "revenus d'indépendant", "job étudiant", "allocations de chômage",
+    "indemnités de maladie ou d'invalidité", "pension", "revenu d'intégration", "bourse d'études",
+    "pension alimentaire ou aide de la famille", "aucun", "autre"],
+};
+
+// Règles de cohérence : « si » (condition sur le profil en cours), puis sur un
+// champ : cacher (ces choix disparaissent), seulement (seuls ces choix restent),
+// fixer (champ caché, valeur déduite). Un choix devenu incohérent est vidé.
+const est = (champ, ...valeurs) => (p) => valeurs.includes(p[champ]);
+const commence = (champ, debut) => (p) => (p[champ] || "").startsWith(debut);
+const REGLES_PROFIL = [
+  { si: (p) => (p.situation_familiale || "").includes("avec enfant"), champ: "nb_enfants", cacher: ["0"] },
+  { si: est("situation_familiale", "seule ou seul", "en couple"), champ: "nb_enfants", fixer: "0" },
+  { si: est("age", "moins de 18 ans"), champ: "situation_familiale",
+    cacher: ["en couple", "en couple avec enfant(s)"] },
+  { si: est("age", "moins de 18 ans"), champ: "statut",
+    seulement: ["élève (enseignement secondaire)", "étudiant ou étudiante", "étudiant avec un job étudiant",
+                "travail (salarié)", "sans revenu", "autre"] },
+  { si: est("age", "moins de 18 ans"), champ: "logement", cacher: ["propriétaire", "logement social"] },
+  { si: est("age", "18 à 24 ans", "25 à 64 ans"), champ: "statut", cacher: ["pension"] },
+  { si: est("age", "18 à 24 ans", "25 à 64 ans", "65 ans et plus"), champ: "statut",
+    cacher: ["élève (enseignement secondaire)"] },
+  { si: est("age", "65 ans et plus"), champ: "statut", cacher: ["étudiant avec un job étudiant"] },
+  { si: est("situation_familiale", "chez mes parents"), champ: "logement", fixer: "chez les parents" },
+  { si: (p) => !commence("statut", "étudiant")(p), champ: "logement", cacher: ["kot étudiant"] },
+  { si: est("logement", "sans logement"), champ: "situation_familiale",
+    cacher: ["chez mes parents", "en colocation"] },
+  { si: est("statut", "sans revenu"), champ: "sources_de_revenus", fixer: "aucun" },
+  { si: est("statut", "élève (enseignement secondaire)"), champ: "sources_de_revenus",
+    seulement: ["job étudiant", "pension alimentaire ou aide de la famille", "aucun", "autre"] },
+  { si: commence("statut", "étudiant"), champ: "sources_de_revenus",
+    cacher: ["pension", "allocations de chômage", "revenus d'indépendant"] },
+  { si: est("statut", "étudiant avec un job étudiant"), champ: "sources_de_revenus", cacher: ["aucun"] },
+  { si: est("statut", "pension"), champ: "sources_de_revenus",
+    cacher: ["job étudiant", "allocations de chômage", "bourse d'études"] },
+  { si: est("statut", "travail (salarié)", "travail (indépendant)", "chômage", "maladie ou invalidité"),
+    champ: "sources_de_revenus", cacher: ["job étudiant", "bourse d'études", "pension"] },
+];
+
+function valeursProfil() {
+  const p = {};
+  for (const nom of CHAMPS_PROFIL) p[nom] = $("p-" + nom).value;
+  return p;
+}
+
+// Options cachées, champs fixés, choix incohérents vidés. Deux passages,
+// car une règle peut en déclencher une autre.
+function appliquerCoherence() {
+  for (let passage = 0; passage < 2; passage++) {
+    const p = valeursProfil();
+    for (const nom of Object.keys(OPTIONS_PROFIL)) {
+      const select = $("p-" + nom);
+      const regles = REGLES_PROFIL.filter((r) => r.champ === nom && r.si(p));
+      const fixe = regles.find((r) => r.fixer !== undefined);
+      $("l-" + nom).hidden = Boolean(fixe);
+      if (fixe) { remplirChamp(nom, fixe.fixer); select.dataset.fixe = "1"; continue; }
+      if (select.dataset.fixe) { select.value = ""; delete select.dataset.fixe; }
+      for (const option of select.options) {
+        if (!option.value || option.dataset.libre) continue;   // « Je préfère… » et valeurs retenues par Pli
+        const permis = regles.every((r) =>
+          (!r.cacher || !r.cacher.includes(option.value)) &&
+          (!r.seulement || r.seulement.includes(option.value)));
+        option.hidden = !permis;
+        option.disabled = !permis;
+      }
+      if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = "";
+    }
+  }
+}
+
+// Remplit un champ ; ajoute l'option si Pli a retenu une valeur hors liste
+// (ex. « seule avec 2 enfants »).
+function remplirChamp(nom, valeur) {
+  const el = $("p-" + nom);
+  valeur = valeur || "";
+  if (el.tagName === "SELECT" && valeur && ![...el.options].some((o) => o.value === valeur)) {
+    const option = new Option(valeur, valeur);
+    option.dataset.libre = "1";
+    el.add(option);
+  }
+  el.value = valeur;
+}
+
+for (const [nom, choix] of Object.entries(OPTIONS_PROFIL)) {
+  for (const v of choix) $("p-" + nom).add(new Option(v, v));
+}
+
+function etatProfil(texte, erreur = false) {
+  const e = $("etat-profil");
+  e.classList.toggle("erreur", erreur);
+  e.innerHTML = texte ? `${erreur ? "" : icone("i-ok")}${echapper(texte)}` : "";
+}
+
+// Enregistrement automatique (/api/profil) après chaque changement.
+let minuteurProfil = null;
+async function enregistrerProfil() {
+  const donnees = { session_id: sessionId };
+  for (const nom of CHAMPS_PROFIL) donnees[nom] = $("p-" + nom).value.trim() || null;
+  try {
+    const rep = await fetch("/api/profil", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(donnees),
+    });
+    const r = await rep.json();
+    if (r.session_id) sessionId = r.session_id;
+    if (!rep.ok) { etatProfil(r.erreur || "Ces informations n'ont pas pu être enregistrées.", true); return; }
+    etatProfil("Enregistré pour cette conversation");
+  } catch {
+    etatProfil("Pli n'arrive pas à joindre le serveur.", true);
+  }
+}
+function profilModifie() {
+  appliquerCoherence();
+  etatProfil("…");
+  clearTimeout(minuteurProfil);
+  minuteurProfil = setTimeout(enregistrerProfil, 500);
+}
+$("form-profil").addEventListener("change", profilModifie);
+$("form-profil").addEventListener("input", (e) => { if (e.target.tagName === "INPUT") profilModifie(); });
+$("form-profil").addEventListener("submit", (e) => { e.preventDefault(); enregistrerProfil(); });
+$("effacer-profil").addEventListener("click", () => {
+  for (const nom of CHAMPS_PROFIL) remplirChamp(nom, "");
+  profilModifie();
+  toast("Votre situation a été effacée");
+});
+
+// Après chaque réponse : ce que la session sait (/api/session). Les champs que
+// Pli vient de retenir de la conversation s'allument : la personne voit ce
+// qui est en mémoire et peut le corriger.
+async function relireProfil() {
+  if (!sessionId) return;
+  try {
+    const r = await (await fetch("/api/session/" + encodeURIComponent(sessionId))).json();
+    if (!r || !r.profil) return;
+    const nouveaux = [];
+    for (const nom of CHAMPS_PROFIL) {
+      const v = r.profil[nom] || "";
+      if (v && v !== $("p-" + nom).value) {
+        remplirChamp(nom, v);
+        nouveaux.push(nom);
+        const l = $("l-" + nom);
+        l.classList.remove("retenu"); void l.offsetWidth; l.classList.add("retenu");
+      }
+    }
+    appliquerCoherence();
+    if (nouveaux.length) {
+      etatProfil(`Pli a retenu ${nouveaux.length > 1 ? nouveaux.length + " informations" : "une information"} de vos messages`);
+      toast("Pli a mis à jour votre situation");
+    }
+  } catch { /* le profil reste tel quel */ }
+}
+appliquerCoherence();
 
 // ---------- Exemples et choix de l'agent ----------
 function afficherExemples() {
@@ -1076,11 +1282,14 @@ $("nouvelle").addEventListener("click", async () => {
   }
   sessionId = null;
   fil.innerHTML = "";
+  for (const nom of CHAMPS_PROFIL) remplirChamp(nom, "");
+  appliquerCoherence();
+  etatProfil("");
   $("accueil").hidden = false;
   etatPli($("pli-accueil"), "salue");
   setTimeout(() => etatPli($("pli-accueil"), "idle"), 1900);
   afficherExemples();
-  toast("Nouvelle conversation : tout a été effacé");
+  toast("Nouvelle conversation : tout a été effacé, situation comprise");
   champ.focus();
 });
 
@@ -1129,11 +1338,9 @@ async function poser() {
 
 // afficherQuestion : false quand la question est déjà affichée avec la photo.
 async function poserMessage(question, afficherQuestion) {
-  const profil = profilCourant();
   $("accueil").hidden = true;
-  const precision = [libellePublic(profil.public), profil.commune].filter(Boolean).join(" · ");
   if (afficherQuestion) {
-    ajouter(`<div class="message-moi" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
+    ajouter(`<div class="message-moi" dir="auto">${echapper(question)}</div>`);
   }
   champ.value = ""; champ.style.height = "auto";
   verrouiller(true);
@@ -1143,7 +1350,7 @@ async function poserMessage(question, afficherQuestion) {
     const rep = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, ...profil, session_id: sessionId, agent: agentCourant }),
+      body: JSON.stringify({ question, session_id: sessionId, agent: agentCourant }),
     });
     const r = await rep.json();
     if (r.session_id) sessionId = r.session_id;
@@ -1196,6 +1403,7 @@ async function poserMessage(question, afficherQuestion) {
     verrouiller(false);
     defiler(t.tour, "start");
     champ.focus();
+    relireProfil();
   }
 }
 

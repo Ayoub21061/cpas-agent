@@ -1,0 +1,91 @@
+{
+  "nb_questions": 37,
+  "exactitude_decision": 1,
+  "fausses_reponses": "0/6",
+  "refus_a_tort": "0/31",
+  "hit_at_k": 1,
+  "precision_citations": 0.696,
+  "couverture_faits": 0.968,
+  "nb_appels_llm": 31,
+  "latence_moyenne_s": 0.659,
+  "tokens_entree_moyens": 2447.161,
+  "tokens_sortie_moyens": 111.097,
+  "langue_correcte": null,
+  "reponses_contredites": "0/2",
+  "benchmark": "benchmark.json",
+  "split": "dev",
+  "k": 6,
+  "modele": "ministral-3b-latest",
+  "date": "2026-12-13T23:28",
+  "modele_traduction": "mistral-small-latest",
+  "par_categorie": {
+    "competence": {
+      "nb_questions": 1,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "dettes": {
+      "nb_questions": 4,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "energie_eau": {
+      "nb_questions": 2,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "etudes_enfants": {
+      "nb_questions": 4,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "hors_sujet": {
+      "nb_questions": 6,
+      "hit_at_k": null,
+      "exactitude_decision": 1,
+      "couverture_faits": null
+    },
+    "logement": {
+      "nb_questions": 3,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "orientation": {
+      "nb_questions": 2,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "procedure": {
+      "nb_questions": 5,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    },
+    "ris": {
+      "nb_questions": 5,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 0.9
+    },
+    "sans_abri": {
+      "nb_questions": 2,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 0.75
+    },
+    "sante": {
+      "nb_questions": 3,
+      "hit_at_k": 1,
+      "exactitude_decision": 1,
+      "couverture_faits": 1.0
+    }
+  },
+  "memoire": true,
+  "recherche": "hybride"
+}

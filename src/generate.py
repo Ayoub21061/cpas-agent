@@ -36,9 +36,12 @@ REQUETE = ContextVar("requete", default=None)
 
 load_dotenv()
 
-# PROMPT_PATH = Path("prompts/answer.yaml")
-PROMPT_PATH = Path("prompts/answer_v2.yaml")
-# PROMPT_PATH = Path("prompts/answer_v3.yaml")
+# Prompt de rédaction de la réponse. Versions : answer.yaml (v1), answer_v2
+# (langue), answer_v3 (extraits contradictoires), answer_v4 (v2 + réponse
+# directe et nom exact de l'aide, testée le 13/12 et rejetée : couverture des
+# faits 0,78 contre 0,91-0,98 avec la v2). Pour l'ablation, sans toucher au code :
+#   ANSWER_PROMPT=prompts/answer_v2.yaml python src/evaluate.py --split dev
+PROMPT_PATH = Path(os.getenv("ANSWER_PROMPT", "prompts/answer_v2.yaml"))
 LOG_PATH = Path("logs/llm_calls.jsonl")
 
 # Prompt du classement « hors sujet / sans réponse » (voir est_hors_sujet)
@@ -435,7 +438,10 @@ def repondre_depuis_documents(question_recherche, question_reponse, langue, k=K_
         return resultat(pas_de_reponse(langue), False, [], usage, categorie="sans_reponse")
 
     # 5.2 Rien de pertinent → réponse fixe, sans appel au LLM pour rédiger
-    if not resultats or (max_distance is not None and resultats[0][1] > max_distance):
+    # On regarde la MEILLEURE distance (min) et pas celle du 1er extrait : en
+    # recherche hybride (search.py), le 1er extrait n'est pas forcément le
+    # plus proche par le sens. En recherche vecteur seule, c'est identique.
+    if not resultats or (max_distance is not None and min(s for _, s in resultats) > max_distance):
         return resultat_sans_reponse()
 
     # 5.3 Construction de la chaîne : prompt → LLM qui renvoie du JSON validé.
