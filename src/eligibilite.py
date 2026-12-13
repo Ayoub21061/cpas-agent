@@ -91,6 +91,7 @@ TEXTES = {
         "trop": "Ressources comptées : {r} € par an, au moins égales au montant de la catégorie ({max} €) : pas de revenu d'intégration.",
         "ressources": "Ressources comptées : {r} € par an, moins l'exonération de {exo} € = {c} €.",
         "calcul": "{max} − {c} = {ri} € par an.",
+        "partenaire_zero": "Revenus du partenaire : 0,00 € (aucun revenu indiqué).",
         "limites": ["les biens immobiliers (maison, terrain) ne sont pas pris en compte ici",
                     "le CPAS peut, par équité, ne pas compter les revenus des parents ou enfants majeurs",
                     "pour un mois incomplet, le CPAS calcule au prorata"],
@@ -115,6 +116,7 @@ TEXTES = {
         "trop": "Meegetelde bestaansmiddelen: {r} € per jaar, minstens gelijk aan het bedrag van de categorie ({max} €): geen leefloon.",
         "ressources": "Meegetelde bestaansmiddelen: {r} € per jaar, min de vrijstelling van {exo} € = {c} €.",
         "calcul": "{max} − {c} = {ri} € per jaar.",
+        "partenaire_zero": "Inkomsten van de partner: 0,00 € (geen inkomen opgegeven).",
         "limites": ["onroerende goederen (huis, grond) worden hier niet meegeteld",
                     "het OCMW kan, om billijkheidsredenen, de inkomsten van ouders of meerderjarige kinderen niet meetellen",
                     "voor een onvolledige maand rekent het OCMW pro rata"],
@@ -139,6 +141,7 @@ TEXTES = {
         "trop": "Resources counted: {r} € per year, at least equal to the category amount ({max} €): no integration income.",
         "ressources": "Resources counted: {r} € per year, minus the exemption of {exo} € = {c} €.",
         "calcul": "{max} − {c} = {ri} € per year.",
+        "partenaire_zero": "Income of the partner: 0,00 € (no income given).",
         "limites": ["property (house, land) is not taken into account here",
                     "the CPAS may, for equity reasons, not count the income of parents or adult children",
                     "for an incomplete month, the CPAS calculates pro rata"],
@@ -241,6 +244,10 @@ def estimer_ris(vit_avec="seul", enfants_mineurs_a_charge=0,
         part = max(0.0, r - seuil)
         ressources += part * 12
         detail.append(T["cohabitant"].format(qui=qui, v=eur(r), seuil=eur(seuil), part=eur(part)))
+    # Hypothèse toujours visible : en couple, un partenaire sans revenu est
+    # écrit dans le détail, pour que la personne puisse corriger.
+    if vit_avec == "partenaire" and not revenus_partenaire:
+        detail.append(T["partenaire_zero"])
 
     # 4. Exonération de catégorie et résultat
     exo_cat = b["exoneration_categorie_annuelle"][cat]

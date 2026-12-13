@@ -224,6 +224,7 @@ def ask(demande: Demande):
         elif classe == "hors_sujet" and session.agent == "lettre" and session.documents_produits:
             classe = "lettre"
 
+        agent_precedent = session.agent   # agent de la réponse précédente
         r = traiter(classe, question, session, langue)
 
         # Passage de relais : l'agent a rendu la main. On prend la classe que
@@ -235,7 +236,16 @@ def ask(demande: Demande):
             premier = classe
             suivant = classe_routeur
             if suivant == premier:
-                suivant = "questions" if premier != "questions" else "hors_sujet"
+                # Le routeur avait jugé le message dans le sujet : on ne finit
+                # jamais sur « hors sujet » (bug : « Ai-je droit au RIS ? »
+                # recevait le message hors sujet après le relais de l'agent
+                # questions). D'abord l'agent de la réponse précédente (la
+                # personne parle souvent d'elle : « traduis-le ») ; sinon,
+                # depuis questions : situation (estimation, aides).
+                if agent_precedent and agent_precedent != premier:
+                    suivant = agent_precedent
+                else:
+                    suivant = "situation" if premier == "questions" else "questions"
             r = traiter(suivant, question, session, langue)
             r["transfert_depuis"] = premier
             if r.get("categorie") == "transfert":      # 2e refus : on s'arrête

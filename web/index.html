@@ -2,269 +2,508 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant CPAS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F5F9">
+<title>Pli · Assistant CPAS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
-    --papier: #F7F8F5;
-    --panneau: #ECEEE8;
-    --encre: #1D2238;
-    --gris: #5A5F72;
-    --trait: #D3D6CC;
-    --bic: #2440B8;
+    /* Couleurs : l'univers du courrier administratif */
+    --papier: #F3F5F9;        /* fond, papier bleuté froid */
+    --feuille: #FFFFFF;       /* cartes, bulles */
+    --encre: #16203A;         /* texte */
+    --gris: #5A6072;          /* texte secondaire */
+    --trait: #DCE1EA;         /* bordures */
+    --voile: #E8ECF4;         /* surfaces calmes */
+    --bic: #2440B8;           /* action, identité */
     --bic-fonce: #182E8C;
-    --surligneur: #FFE45C;
+    --bic-pale: #E7ECFB;
+    --surligneur: #FFE45C;    /* sources, timbre de Pli */
     --vert: #1F6E4E;
-    --rouge: #A8261E;
-    --rouge-fond: #FBEDEB;
+    --vert-pale: #E6F2EC;
+    --rouge: #B3261E;
+    --rouge-pale: #FBEDEB;
+    --joue: #FFC2C2;
 
+    /* Échelle typographique (base 17 px, rapport 1,25) */
     --t-petit: 0.875rem;
     --t-corps: 1.0625rem;
     --t-titre3: 1.3125rem;
-    --t-titre2: 1.75rem;
-    --t-titre1: 2.5rem;
+    --t-titre2: 1.65rem;
+    --t-titre1: 2.35rem;
+
+    --rayon: 16px;
+    --ombre: 0 1px 2px rgba(22, 32, 58, 0.06), 0 6px 18px rgba(22, 32, 58, 0.06);
+    --ressort: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   * { box-sizing: border-box; }
-  html { font-size: 100%; }
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  html, body { overflow-x: clip; }
   body {
-    margin: 0;
-    background: var(--papier);
-    color: var(--encre);
+    margin: 0; background: var(--papier); color: var(--encre);
     font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
-    font-size: var(--t-corps);
-    line-height: 1.55;
+    font-size: var(--t-corps); line-height: 1.55;
   }
-  h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 700; }
-  a { color: var(--bic); }
-  :focus-visible { outline: 3px solid var(--bic); outline-offset: 2px; }
+  h1, h2, h3, h4 { line-height: 1.2; margin: 0; font-weight: 700; }
+  a { color: var(--bic); text-underline-offset: 0.15em; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--bic); outline-offset: 2px; border-radius: 6px; }
   [hidden] { display: none !important; }
+  /* Taille par défaut des icônes (spécificité nulle : toute règle précise l'emporte) */
+  :where(svg[aria-hidden="true"]) { width: 1.05em; height: 1.05em; flex: none; vertical-align: -0.15em; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* En-tête */
+  /* ---------- Mascotte : Pli, l'enveloppe ---------- */
+  .pli { display: block; overflow: visible; }
+  .pli .corps { fill: var(--feuille); stroke: var(--encre); stroke-width: 4; stroke-linejoin: round; }
+  .pli .pli-bas { fill: none; stroke: var(--trait); stroke-width: 3; stroke-linecap: round; }
+  .pli .rabat { fill: var(--bic-pale); stroke: var(--encre); stroke-width: 4; stroke-linejoin: round;
+                transform-box: view-box; transform-origin: 60px 33px; transition: transform 0.45s var(--ressort); }
+  .pli .feuille-pli { fill: var(--feuille); stroke: var(--encre); stroke-width: 3; transform: translateY(14px);
+                      transition: transform 0.5s var(--ressort); }
+  .pli .feuille-pli line { stroke: var(--bic); stroke-width: 2.5; stroke-linecap: round; }
+  .pli .yeux { transition: transform 0.3s ease; }
+  .pli .oeil { fill: var(--encre); transform-box: fill-box; transform-origin: center; animation: cligner 5s infinite; }
+  .pli .joue { fill: var(--joue); opacity: 0.7; }
+  .pli .bouche { fill: none; stroke: var(--encre); stroke-width: 3.2; stroke-linecap: round; transition: d 0.3s; }
+  .pli .timbre { fill: var(--surligneur); stroke: var(--encre); stroke-width: 2; stroke-dasharray: 2.5 2; }
+  .pli .stylo { opacity: 0; transition: opacity 0.2s; }
+  .pli .stylo .fut { fill: var(--bic); stroke: var(--encre); stroke-width: 2.5; stroke-linejoin: round; }
+  .pli .stylo .mine { fill: var(--encre); }
+  @keyframes cligner { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes flotter { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes scruter { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+  @keyframes ecrire { 0% { transform: translate(0, 0) rotate(0deg); } 25% { transform: translate(-5px, 2px) rotate(-6deg); }
+                      50% { transform: translate(-10px, 0) rotate(0deg); } 75% { transform: translate(-5px, 2px) rotate(-6deg); } 100% { transform: translate(0, 0) rotate(0deg); } }
+  @keyframes sautiller { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) scale(1.03); } }
+  @keyframes saluer { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+
+  .pli-boite { display: inline-block; }
+  .pli-boite.idle .pli { animation: flotter 3.2s ease-in-out infinite; }
+  .pli-boite.salue .pli { animation: saluer 0.9s ease-in-out 2; transform-origin: 50% 90%; }
+  .pli-boite.pense .rabat { transform: scaleY(-0.35); }
+  .pli-boite.pense .yeux { transform: translate(3px, -3px); }
+  .pli-boite.pense .pli { animation: flotter 1.6s ease-in-out infinite; }
+  .pli-boite.cherche .rabat { transform: scaleY(-1); }
+  .pli-boite.cherche .feuille-pli { transform: translateY(-16px); }
+  .pli-boite.cherche .yeux { animation: scruter 1.1s ease-in-out infinite; }
+  .pli-boite.ecrit .stylo { opacity: 1; }
+  .pli-boite.ecrit .stylo { animation: ecrire 0.6s linear infinite; }
+  .pli-boite.ecrit .yeux { transform: translate(5px, 2px); }
+  .pli-boite.content .pli { animation: sautiller 0.6s var(--ressort) 1; }
+  .pli-boite.serieux .bouche { d: path("M52 80 L68 80"); }
+  .pli-boite.serieux .joue { opacity: 0; }
+
+  /* ---------- En-tête ---------- */
   .entete {
-    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
-    padding: 1rem 2rem; border-bottom: 1px solid var(--trait); background: var(--papier);
-    position: sticky; top: 0; z-index: 5; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1.25rem;
+    padding: 0.7rem clamp(1rem, 3vw, 2rem); background: rgba(243, 245, 249, 0.86);
+    backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--trait);
   }
-  .marque { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
-  .marque strong { font-size: var(--t-titre3); }
-  .marque span { color: var(--gris); font-size: var(--t-petit); }
-  .onglets { display: flex; gap: 0.25rem; }
+  .marque { display: flex; align-items: center; gap: 0.6rem; text-align: left; text-decoration: none; color: var(--encre); background: none; border: 0; padding: 0; cursor: pointer; }
+  .marque svg { width: 40px; height: 34px; }
+  .marque strong { font-size: 1.15rem; letter-spacing: -0.01em; }
+  .marque small { display: block; color: var(--gris); font-size: 0.78rem; font-weight: 400; line-height: 1.2; }
+  .onglets { display: flex; gap: 0.25rem; margin-left: auto; background: var(--voile); padding: 4px; border-radius: 999px; }
   .onglets button {
-    font: inherit; border: 0; background: none; color: var(--gris);
-    padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer;
+    border: 0; background: none; color: var(--gris); padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer;
+    font-size: var(--t-petit); font-weight: 700; transition: background 0.2s, color 0.2s;
   }
-  .onglets button[aria-selected="true"] { color: var(--encre); background: var(--panneau); font-weight: 700; }
+  .onglets button[aria-selected="true"] { background: var(--feuille); color: var(--encre); box-shadow: var(--ombre); }
+  .badge-dev { font-size: 0.72rem; font-weight: 700; color: var(--bic); background: var(--bic-pale); border-radius: 999px; padding: 0.2rem 0.6rem; }
+  .icone-bouton.bouton-profil { display: none; }
 
-  /* Vue démo */
+  /* ---------- Vue assistant ---------- */
   .demo {
-    display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 3rem;
-    max-width: 1180px; margin: 0 auto; padding: 2.5rem 2rem 3rem;
+    display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 3rem);
+    max-width: 1160px; margin: 0 auto; padding: 1.75rem clamp(1rem, 3vw, 2rem) 0;
   }
-  .profil { position: sticky; top: 5.5rem; align-self: start; }
-  .profil h2 { font-size: var(--t-titre3); margin-bottom: 1rem; }
-  fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
-  legend { font-weight: 700; margin-bottom: 0.5rem; padding: 0; }
-  .choix { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; cursor: pointer; }
-  .choix input { width: 1.15rem; height: 1.15rem; accent-color: var(--bic); margin: 0; }
+
+  /* Profil */
+  .profil { position: sticky; top: 5.2rem; align-self: start; }
+  .profil h2 { font-size: var(--t-titre3); margin-bottom: 0.35rem; }
+  .profil .intro { color: var(--gris); font-size: var(--t-petit); margin: 0 0 1.25rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 1.4rem; }
+  legend { font-weight: 700; font-size: var(--t-petit); margin-bottom: 0.5rem; padding: 0; }
+  .puces { display: flex; flex-direction: column; gap: 0.4rem; }
+  .puce { position: relative; display: block; cursor: pointer; }
+  .puce input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .puce span {
+    display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.8rem; border-radius: 12px;
+    border: 1.5px solid var(--trait); background: var(--feuille); font-size: var(--t-petit);
+    transition: border-color 0.15s, background 0.15s, transform 0.15s var(--ressort);
+  }
+  .puce span::before {
+    content: ""; width: 0.95rem; height: 0.95rem; border-radius: 50%; border: 2px solid var(--trait); flex: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .puce:hover span { border-color: #B9C2D6; }
+  .puce input:checked + span { border-color: var(--bic); background: var(--bic-pale); font-weight: 700; }
+  .puce input:checked + span::before { border-color: var(--bic); box-shadow: inset 0 0 0 3px var(--feuille), inset 0 0 0 10px var(--bic); }
+  .puce input:focus-visible + span { outline: 3px solid var(--bic); outline-offset: 2px; }
+  .puce input:active + span { transform: scale(0.98); }
   select {
-    font: inherit; width: 100%; padding: 0.55rem 0.6rem; border: 1px solid var(--trait);
-    border-radius: 6px; background: white; color: var(--encre);
+    font: inherit; font-size: var(--t-petit); width: 100%; padding: 0.6rem 2.2rem 0.6rem 0.8rem; border: 1.5px solid var(--trait);
+    border-radius: 12px; background: var(--feuille) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2316203A' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 0.85rem center;
+    color: var(--encre); appearance: none; cursor: pointer;
   }
+  select:hover { border-color: #B9C2D6; }
   .aide { color: var(--gris); font-size: var(--t-petit); margin: 0.5rem 0 0; }
-  .rappel {
-    border-top: 1px solid var(--trait); padding-top: 1.25rem; margin-top: 0.5rem;
-    color: var(--gris); font-size: var(--t-petit);
+  .garanties { list-style: none; padding: 1rem 0 0; margin: 0; border-top: 1px solid var(--trait); display: grid; gap: 0.7rem; }
+  .garanties li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.55rem; font-size: var(--t-petit); color: var(--gris); }
+  .garanties svg { width: 1.1rem; height: 1.1rem; margin-top: 0.15rem; color: var(--vert); }
+
+  /* Colonne conversation */
+  .principal { min-width: 0; max-width: 780px; display: flex; flex-direction: column; min-height: calc(100vh - 4.5rem); }
+
+  /* Sélecteur d'agent, avec pastille qui glisse */
+  .agents-barre { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+  .agents {
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr); flex: 1;
+    background: var(--voile); border-radius: 14px; padding: 4px;
   }
-  .rappel p { margin: 0 0 0.6rem; }
-  .bascule { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; margin-top: 1rem; font-size: var(--t-petit); }
-  .bascule input { width: 1.05rem; height: 1.05rem; accent-color: var(--bic); margin: 0; }
-
-  .principal { min-width: 0; max-width: 760px; }
-  .accueil h1 { font-size: var(--t-titre1); max-width: 16ch; margin-bottom: 0.75rem; }
-  .accueil p { color: var(--gris); max-width: 58ch; margin: 0 0 2rem; }
-
-  .fil { display: flex; flex-direction: column; gap: 2rem; margin-bottom: 2rem; }
-  .fil:empty { margin: 0; }
-  .question-utilisateur {
-    align-self: flex-end; max-width: 85%; background: var(--panneau);
-    padding: 0.8rem 1.1rem; border-radius: 14px 14px 4px 14px;
+  .agents .pastille {
+    position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
+    background: var(--feuille); border-radius: 11px; box-shadow: var(--ombre);
+    transition: transform 0.35s var(--ressort);
   }
-  .question-utilisateur .profil-question { display: block; color: var(--gris); font-size: var(--t-petit); margin-top: 0.25rem; }
+  .agents button {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    border: 0; background: none; padding: 0.6rem 0.5rem; border-radius: 11px; cursor: pointer;
+    font-size: var(--t-petit); font-weight: 700; color: var(--gris); transition: color 0.2s;
+  }
+  .agents button svg { width: 1.15rem; height: 1.15rem; flex: none; }
+  .agents button[aria-checked="true"] { color: var(--bic); }
+  .agents button:hover { color: var(--encre); }
+  .agents button[aria-checked="true"]:hover { color: var(--bic); }
+  .icone-bouton {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border: 1.5px solid var(--trait);
+    background: var(--feuille); border-radius: 12px; padding: 0.55rem 0.75rem; cursor: pointer; color: var(--encre);
+    font-size: var(--t-petit); font-weight: 700; white-space: nowrap; transition: border-color 0.15s, transform 0.15s var(--ressort);
+  }
+  .icone-bouton:hover { border-color: #B9C2D6; }
+  .icone-bouton:active { transform: scale(0.96); }
+  .icone-bouton svg { width: 1.05rem; height: 1.05rem; }
 
-  .reponse { border-left: 3px solid var(--vert); padding-left: 1.25rem; }
-  .reponse.introuvable { border-left-color: var(--trait); }
-  .reponse .statut { font-size: var(--t-petit); font-weight: 700; color: var(--vert); margin: 0 0 0.5rem; }
-  .reponse.introuvable .statut { color: var(--gris); }
-  .reponse .texte { margin: 0 0 1.25rem; }
-  .reponse .texte p { margin: 0 0 0.75rem; }
+  /* Accueil */
+  .accueil { text-align: center; padding: 1.5rem 0 1rem; }
+  .accueil .pli-boite svg { width: 132px; height: 112px; }
+  .accueil h1 { font-size: var(--t-titre1); letter-spacing: -0.02em; margin: 0.75rem auto 0.6rem; max-width: 20ch; }
+  .accueil p { color: var(--gris); max-width: 52ch; margin: 0 auto 1.75rem; }
+  .exemples { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; text-align: left; }
+  .exemples button {
+    display: flex; align-items: flex-start; gap: 0.6rem; border: 1.5px solid var(--trait); background: var(--feuille);
+    border-radius: 14px; padding: 0.8rem 0.9rem; cursor: pointer; font-size: var(--t-petit); color: var(--encre); text-align: left;
+    transition: border-color 0.15s, transform 0.2s var(--ressort), box-shadow 0.2s;
+  }
+  .exemples button:hover { border-color: var(--bic); transform: translateY(-2px); box-shadow: var(--ombre); }
+  .exemples button:active { transform: scale(0.98); }
+  .exemples button svg { width: 1rem; height: 1rem; flex: none; margin-top: 0.2rem; color: var(--bic); }
+  .apparait { animation: apparaitre 0.45s var(--ressort) both; }
+  @keyframes apparaitre { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+  .compteur { color: var(--gris); font-size: 0.8rem; margin: 1rem 0 0; text-align: center; }
 
-  .sources h3 { font-size: var(--t-corps); margin-bottom: 0.75rem; }
-  .sources ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 1rem; }
-  .source blockquote { margin: 0 0 0.35rem; font-size: var(--t-petit); line-height: 1.7; }
+  /* Fil de la conversation */
+  .fil { display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 1.5rem; }
+  .fil:empty { display: none; }
+  .message-moi {
+    align-self: flex-end; max-width: 82%; background: var(--bic); color: #fff;
+    padding: 0.75rem 1.05rem; border-radius: 20px 20px 6px 20px; box-shadow: var(--ombre);
+    animation: envoyer 0.35s var(--ressort) both; overflow-wrap: anywhere;
+  }
+  .message-moi .profil-question { display: block; color: rgba(255,255,255,0.75); font-size: 0.78rem; margin-top: 0.3rem; }
+  .message-moi .vignette { display: block; max-width: 220px; max-height: 160px; border-radius: 12px; margin-bottom: 0.5rem; object-fit: cover; }
+  @keyframes envoyer { from { opacity: 0; transform: translate(14px, 8px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+  .tour-pli { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0.75rem; align-items: start; animation: apparaitre 0.4s var(--ressort) both; }
+  .tour-pli > .pli-boite { position: sticky; top: 5.5rem; }
+  .tour-pli > .pli-boite svg { width: 52px; height: 44px; }
+  .bulle {
+    position: relative; background: var(--feuille); border: 1px solid var(--trait); border-radius: 6px 20px 20px 20px;
+    padding: 0.95rem 1.15rem; box-shadow: var(--ombre); min-width: 0;
+  }
+  .bulle .qui { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8rem; font-weight: 700; color: var(--gris); margin: 0 0 0.45rem; }
+  .etiquette { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 700; border-radius: 999px; padding: 0.15rem 0.55rem; }
+  .etiquette.trouve { background: var(--vert-pale); color: var(--vert); }
+  .etiquette.neutre { background: var(--voile); color: var(--gris); }
+  .etiquette svg { width: 0.85rem; height: 0.85rem; }
+  .bulle .texte p { margin: 0 0 0.7rem; }
+  .bulle .texte p:last-child { margin-bottom: 0; }
+  .bulle .texte.frappe::after { content: ""; display: inline-block; width: 2px; height: 1.05em; background: var(--bic); vertical-align: -0.15em; margin-left: 2px; animation: curseur 0.8s steps(1) infinite; }
+  @keyframes curseur { 50% { opacity: 0; } }
+  .bulle .actions-bulle { display: flex; gap: 0.4rem; margin-top: 0.75rem; }
+  .petit-bouton {
+    display: inline-flex; align-items: center; gap: 0.35rem; border: 0; background: var(--voile); color: var(--gris);
+    border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .petit-bouton:hover { background: var(--bic-pale); color: var(--bic); }
+  .petit-bouton svg { width: 0.9rem; height: 0.9rem; }
+  .note-langue { font-size: 0.8rem; color: var(--gris); background: var(--voile); border-radius: 10px; padding: 0.45rem 0.7rem; margin: 0 0 0.75rem; }
+  .relais { align-self: center; font-size: 0.8rem; color: var(--gris); background: var(--voile); border-radius: 999px; padding: 0.3rem 0.85rem; animation: apparaitre 0.4s var(--ressort) both; }
+
+  /* Bulle d'attente : Pli écrit */
+  .attente .statut-attente { display: flex; align-items: center; gap: 0.5rem; font-size: var(--t-petit); color: var(--gris); margin: 0; min-height: 1.5em; }
+  .attente .statut-attente span { animation: apparaitre 0.3s ease both; }
+  .gribouillis { display: block; width: 100%; max-width: 300px; height: 44px; margin-top: 0.4rem; }
+  .gribouillis path { fill: none; stroke: var(--bic); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+                      stroke-dasharray: 340; stroke-dashoffset: 340; animation: tracer 2.2s ease-in-out infinite; opacity: 0.55; }
+  .gribouillis path:nth-child(2) { animation-delay: 0.5s; }
+  @keyframes tracer { 0% { stroke-dashoffset: 340; } 60% { stroke-dashoffset: 0; opacity: 0.55; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+  /* Cartes dans la bulle */
+  .carte { margin-top: 1rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--papier); padding: 1rem 1.1rem; animation: apparaitre 0.45s var(--ressort) both; }
+  .carte h3 { font-size: var(--t-corps); margin: 0 0 0.35rem; display: flex; align-items: center; gap: 0.45rem; }
+  .carte h3 svg { width: 1.1rem; height: 1.1rem; color: var(--bic); }
+  .carte .aide { margin: 0 0 0.75rem; }
+  .lettre pre { white-space: pre-wrap; font: inherit; font-size: var(--t-petit); margin: 0 0 0.9rem; background: var(--feuille); border: 1px solid var(--trait); border-radius: 10px; padding: 0.9rem 1rem; max-height: 22rem; overflow: auto; }
+  .bouton {
+    display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--bic); color: #fff; padding: 0.6rem 1.05rem; text-decoration: none; font-size: var(--t-petit);
+    transition: background 0.15s, transform 0.15s var(--ressort);
+  }
+  .bouton:hover { background: var(--bic-fonce); }
+  .bouton:active { transform: scale(0.97); }
+  .bouton svg { width: 1rem; height: 1rem; }
+  .bouton.secondaire { background: var(--feuille); color: var(--encre); border: 1.5px solid var(--trait); }
+  .bouton.secondaire:hover { border-color: #B9C2D6; background: var(--feuille); }
+
+  /* Estimation : la carte « timbre », le seul élément décoratif */
+  .estimation { position: relative; background: var(--feuille); border: 2px dashed #B8C4E8; }
+  .estimation .montant { font-size: 2.4rem; font-weight: 700; color: var(--bic); margin: 0.15rem 0 0.1rem; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .estimation .montant span { font-size: var(--t-corps); font-weight: 400; color: var(--gris); letter-spacing: 0; }
+  .estimation h4 { font-size: var(--t-petit); margin: 1rem 0 0.35rem; }
+  .estimation ul { margin: 0; padding-left: 1.15rem; font-size: var(--t-petit); }
+  .estimation li { margin-bottom: 0.2rem; }
+  .estimation .aide { margin: 0.85rem 0 0; }
+  .estimation details summary { margin-top: 0.85rem; }
+
+  /* Sources repliables */
+  details.sources { margin-top: 1rem; border-top: 1px solid var(--trait); padding-top: 0.75rem; }
+  details summary {
+    list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;
+    font-weight: 700; font-size: var(--t-petit); color: var(--bic); border-radius: 8px; padding: 0.15rem 0.2rem;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary svg { width: 1rem; height: 1rem; transition: transform 0.25s var(--ressort); }
+  details[open] summary svg { transform: rotate(90deg); }
+  details .contenu-replie { animation: apparaitre 0.35s ease both; }
+  .sources ol { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.9rem; }
+  .source blockquote { margin: 0 0 0.3rem; font-size: var(--t-petit); line-height: 1.75; }
   .source mark {
     background: linear-gradient(transparent 12%, var(--surligneur) 12%, var(--surligneur) 88%, transparent 88%);
     color: var(--encre); padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
   }
-  .source .ref { font-size: var(--t-petit); color: var(--gris); margin: 0; }
+  .source .ref { font-size: 0.8rem; color: var(--gris); margin: 0; }
   .source .ref strong { color: var(--encre); }
-  .ancien { display: inline-block; margin-top: 0.25rem; font-size: var(--t-petit); color: var(--rouge); }
+  .ancien { display: inline-block; margin-top: 0.25rem; font-size: 0.8rem; color: var(--rouge); }
 
-  .urgence {
-    background: var(--rouge-fond); border: 2px solid var(--rouge); border-radius: 10px; padding: 1.25rem 1.4rem;
-  }
-  .urgence h3 { color: var(--rouge); font-size: var(--t-titre3); margin-bottom: 0.5rem; }
+  /* Document lu (photo) */
+  .document dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.85rem; margin: 0 0 0.85rem; font-size: var(--t-petit); }
+  .document dt { color: var(--gris); }
+  .document dd { margin: 0; font-weight: 700; }
+  .document h4 { font-size: var(--t-petit); margin: 0.9rem 0 0.35rem; }
+  .document ul { margin: 0; padding-left: 1.15rem; font-size: var(--t-petit); }
+  .document .delai li strong { color: var(--rouge); }
+  .suggestion { margin-top: 0.85rem; }
+  .suggestion button { display: inline-flex; align-items: center; gap: 0.45rem; border: 1.5px solid var(--trait); background: var(--feuille); border-radius: 999px; padding: 0.4rem 0.85rem; font-size: var(--t-petit); color: var(--bic); cursor: pointer; text-align: left; transition: border-color 0.15s; }
+  .suggestion button:hover { border-color: var(--bic); }
+
+  /* Urgence : sobre, sans animation de Pli */
+  .urgence { background: var(--rouge-pale); border: 2px solid var(--rouge); border-radius: 18px; padding: 1.15rem 1.3rem; }
+  .urgence h3 { color: var(--rouge); font-size: var(--t-titre3); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+  .urgence h3 svg { width: 1.4rem; height: 1.4rem; }
   .urgence p { margin: 0 0 0.75rem; }
   .urgence ul { margin: 0; padding-inline-start: 1.2rem; }
-  .note-langue { font-size: var(--t-petit); color: var(--gris); margin: 0 0 0.75rem; }
-  .urgence li { margin-bottom: 0.35rem; }
+  .urgence li { margin-bottom: 0.4rem; }
+  .urgence a.appel { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; color: var(--rouge); }
 
-  .erreur { border-left: 3px solid var(--rouge); padding-left: 1.25rem; }
-  .erreur p { margin: 0 0 0.4rem; }
-  .erreur code { font-size: var(--t-petit); color: var(--gris); word-break: break-word; }
+  /* Erreur */
+  .erreur .bulle { border-color: #E9C4C0; }
+  .erreur .texte { margin-bottom: 0.75rem; }
 
-  .technique {
-    margin-top: 1.25rem; background: white; border: 1px solid var(--trait); border-radius: 8px;
-    padding: 0.9rem 1rem; font-size: var(--t-petit);
-  }
+  /* Détails techniques (mode développeur) */
+  .technique { margin-top: 1rem; background: var(--papier); border: 1px dashed var(--trait); border-radius: 12px; padding: 0.8rem 0.9rem; font-size: 0.8rem; }
+  body:not(.dev) .technique { display: none; }
   .technique table { width: 100%; border-collapse: collapse; }
-  .technique th, .technique td { text-align: left; padding: 0.3rem 0.5rem 0.3rem 0; vertical-align: top; }
+  .technique th, .technique td { text-align: left; padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; }
   .technique th { color: var(--gris); font-weight: 400; }
   .technique .chiffre { font-variant-numeric: tabular-nums; }
-  .technique p { margin: 0.6rem 0 0; color: var(--gris); }
+  .technique p { margin: 0.5rem 0 0; color: var(--gris); }
 
-  .attente { color: var(--gris); padding-left: 1.4rem; }
-  .attente .ligne {
-    display: block; height: 0.9rem; width: 0; margin-top: 0.6rem; max-width: 22rem;
-    background: var(--surligneur); border-radius: 2px;
-    animation: surligner 1.6s ease-in-out infinite;
-  }
-  @keyframes surligner { 0% { width: 0; opacity: 1; } 70% { width: 100%; opacity: 1; } 100% { width: 100%; opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .attente .ligne { animation: none; width: 40%; } }
-
-  .formulaire { position: sticky; bottom: 0; background: var(--papier); padding: 1rem 0 1.5rem; }
+  /* Zone de saisie */
+  .formulaire { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(243,245,249,0), var(--papier) 30%); }
+  .piece-jointe { display: flex; align-items: center; gap: 0.6rem; background: var(--feuille); border: 1.5px solid var(--trait); border-radius: 14px; padding: 0.45rem 0.55rem; margin-bottom: 0.5rem; width: fit-content; max-width: 100%; animation: apparaitre 0.35s var(--ressort) both; }
+  .piece-jointe img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--voile); }
+  .piece-jointe .nom { font-size: var(--t-petit); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .piece-jointe .detail { display: block; font-size: 0.75rem; color: var(--gris); font-weight: 400; }
+  .piece-jointe button { border: 0; background: var(--voile); border-radius: 50%; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; cursor: pointer; color: var(--gris); }
+  .piece-jointe button:hover { background: var(--rouge-pale); color: var(--rouge); }
+  .piece-jointe button svg { width: 0.9rem; height: 0.9rem; }
   .saisie {
-    display: flex; gap: 0.75rem; align-items: flex-end; background: white;
-    border: 1.5px solid var(--encre); border-radius: 12px; padding: 0.6rem 0.6rem 0.6rem 1rem;
+    display: flex; align-items: flex-end; gap: 0.4rem; background: var(--feuille); border: 1.5px solid var(--trait);
+    border-radius: 22px; padding: 0.4rem 0.4rem 0.4rem 0.5rem; box-shadow: 0 8px 28px rgba(22, 32, 58, 0.1);
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
-  .saisie:focus-within { border-color: var(--bic); box-shadow: 0 0 0 3px rgba(36, 64, 184, 0.18); }
+  .saisie:focus-within { border-color: var(--bic); box-shadow: 0 0 0 4px rgba(36, 64, 184, 0.14), 0 8px 28px rgba(22, 32, 58, 0.1); }
   textarea {
     flex: 1; font: inherit; border: 0; resize: none; background: transparent; color: var(--encre);
-    min-height: 2.8rem; max-height: 10rem; padding: 0.45rem 0; outline: none;
+    min-height: 2.6rem; max-height: 10rem; padding: 0.55rem 0.35rem; outline: none; line-height: 1.45;
   }
+  textarea::placeholder { color: #8A90A2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   textarea:focus-visible { outline: none; }
-  .bouton {
-    font: inherit; font-weight: 700; border: 0; border-radius: 8px; cursor: pointer;
-    background: var(--bic); color: white; padding: 0.65rem 1.25rem; white-space: nowrap;
+  .rond {
+    flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+    transition: background 0.15s, transform 0.2s var(--ressort), opacity 0.2s;
   }
-  .bouton:hover { background: var(--bic-fonce); }
-  .bouton:disabled { background: var(--gris); cursor: wait; }
-  .exemples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .exemples button {
-    font: inherit; font-size: var(--t-petit); background: none; color: var(--bic);
-    border: 1px solid var(--trait); border-radius: 999px; padding: 0.4rem 0.85rem; cursor: pointer; text-align: left;
-  }
-  .exemples button:hover { border-color: var(--bic); }
-  .compteur { color: var(--gris); font-size: var(--t-petit); margin: 0.5rem 0 0; }
+  .rond svg { width: 1.2rem; height: 1.2rem; }
+  .rond:active { transform: scale(0.9); }
+  .joindre { position: relative; background: none; color: var(--gris); overflow: hidden; }
+  .joindre:hover { background: var(--voile); color: var(--encre); }
+  .joindre input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .joindre:focus-within { outline: 3px solid var(--bic); outline-offset: 2px; }
+  .envoyer { background: var(--bic); color: #fff; }
+  .envoyer:hover { background: var(--bic-fonce); }
+  .envoyer:disabled { background: var(--trait); cursor: not-allowed; }
+  .envoyer.occupe { background: var(--bic); cursor: wait; }
+  .envoyer.occupe svg { animation: tourner 0.9s linear infinite; }
+  @keyframes tourner { to { transform: rotate(360deg); } }
+  .mention { text-align: center; font-size: 0.75rem; color: var(--gris); margin: 0.5rem 0 0; }
 
-  /* Choix de l'agent (menus) */
-  .agents { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
-  .agents button {
-    font: inherit; font-size: var(--t-petit); font-weight: 700; cursor: pointer;
-    background: none; color: var(--encre); border: 1px solid var(--trait); border-radius: 8px;
-    padding: 0.55rem 0.9rem; text-align: left;
-  }
-  .agents button span { display: block; font-weight: 400; color: var(--gris); }
-  .agents button[aria-checked="true"] { border-color: var(--bic); box-shadow: inset 0 0 0 1px var(--bic); color: var(--bic); }
-  .lettre { margin-top: 1rem; border: 1px solid var(--trait); border-radius: 8px; background: white; padding: 1rem; }
-  .lettre h3 { font-size: var(--t-corps); margin: 0 0 0.5rem; }
-  .lettre pre { white-space: pre-wrap; font: inherit; font-size: var(--t-petit); margin: 0 0 0.75rem; }
-  .lettre .aide { color: var(--gris); font-size: var(--t-petit); margin: 0 0 0.75rem; }
-  .estimation { margin-top: 1rem; border: 1px solid var(--trait); border-left: 4px solid var(--bic); border-radius: 8px; background: white; padding: 1rem; }
-  .estimation h3 { font-size: var(--t-corps); margin: 0 0 0.25rem; }
-  .estimation .montant { font-size: 2rem; font-weight: 700; color: var(--bic); margin: 0; }
-  .estimation .montant span { font-size: var(--t-corps); font-weight: 400; color: var(--gris); }
-  .estimation h4 { font-size: var(--t-petit); margin: 0.9rem 0 0.25rem; }
-  .estimation ul { margin: 0; padding-left: 1.2rem; font-size: var(--t-petit); }
-  .estimation .aide { color: var(--gris); font-size: var(--t-petit); margin: 0.75rem 0 0; }
+  /* Notifications (copie, nouvelle conversation) */
+  .toast { position: fixed; left: 50%; top: 4.8rem; transform: translate(-50%, -12px); opacity: 0; background: var(--encre); color: #fff; font-size: var(--t-petit); font-weight: 700; border-radius: 999px; padding: 0.55rem 1rem; transition: opacity 0.25s, transform 0.35s var(--ressort); z-index: 40; pointer-events: none; }
+  .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-  /* Photo d'un document */
-  .fichier { position: relative; overflow: hidden; }
-  .piece-jointe { margin: 0 0 0.5rem; font-size: var(--t-petit); }
-  .piece-jointe .lien { font: inherit; background: none; border: 0; padding: 0; margin-left: 0.5rem;
-    color: var(--bic); text-decoration: underline; cursor: pointer; }
-  .fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .document dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0.5rem 0; font-size: var(--t-petit); }
-  .document dt { color: var(--gris); }
-  .document dd { margin: 0; }
-  .document ul { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; }
-
-  /* Vue projet */
-  .projet { max-width: 900px; margin: 0 auto; padding: 3rem 2rem 4rem; }
+  /* ---------- Vue projet ---------- */
+  .projet { max-width: 960px; margin: 0 auto; padding: 3rem clamp(1rem, 3vw, 2rem) 4rem; }
   .projet > section { margin-bottom: 3.5rem; }
-  .projet h1 { font-size: var(--t-titre1); max-width: 20ch; margin-bottom: 1rem; }
-  .projet h2 { font-size: var(--t-titre2); margin-bottom: 1rem; }
+  .projet-titre { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 2rem; align-items: center; }
+  .projet-titre .pli-boite svg { width: 180px; height: 152px; }
+  .projet h1 { font-size: var(--t-titre1); letter-spacing: -0.02em; margin-bottom: 1rem; max-width: 22ch; }
+  .projet h2 { font-size: var(--t-titre2); margin-bottom: 1rem; letter-spacing: -0.01em; }
   .projet p { max-width: 68ch; margin: 0 0 1rem; }
   .projet .chapeau { font-size: var(--t-titre3); color: var(--gris); }
-  .etapes { list-style: none; padding: 0; margin: 0; counter-reset: etape; }
+  .etapes { list-style: none; padding: 0; margin: 0; counter-reset: etape; display: grid; gap: 0.75rem; }
   .etapes li {
-    counter-increment: etape; display: grid; grid-template-columns: 3rem 1fr; gap: 0.25rem 1rem;
-    padding: 1rem 0; border-top: 1px solid var(--trait);
+    counter-increment: etape; display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.2rem 1rem; align-items: start;
+    background: var(--feuille); border: 1px solid var(--trait); border-radius: 16px; padding: 1rem 1.1rem;
   }
-  .etapes li::before { content: counter(etape); font-size: var(--t-titre2); font-weight: 700; color: var(--bic); grid-row: span 2; line-height: 1; }
-  .etapes strong { font-size: var(--t-titre3); }
-  .etapes span { color: var(--gris); }
-  .tableau { width: 100%; border-collapse: collapse; font-size: var(--t-petit); }
-  .tableau th, .tableau td { text-align: left; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--trait); vertical-align: top; }
-  .tableau th { color: var(--gris); font-weight: 400; }
-  .tableau td.chiffre { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem 2rem; margin: 1.5rem 0; }
-  .mesure strong { display: block; font-size: var(--t-titre1); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .etapes li::before {
+    content: counter(etape); grid-row: span 2; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center;
+    background: var(--bic-pale); color: var(--bic); font-weight: 700; font-size: 1.15rem;
+  }
+  .etapes strong { font-size: var(--t-corps); }
+  .etapes span { color: var(--gris); font-size: var(--t-petit); }
+  .mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin: 1.5rem 0; }
+  .mesure { background: var(--feuille); border: 1px solid var(--trait); border-radius: 16px; padding: 1.1rem 1.2rem; }
+  .mesure strong { display: block; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--bic); letter-spacing: -0.02em; }
   .mesure span { color: var(--gris); font-size: var(--t-petit); }
-  .deux-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+  .tableau-boite { overflow-x: auto; background: var(--feuille); border: 1px solid var(--trait); border-radius: 16px; }
+  .tableau { width: 100%; border-collapse: collapse; font-size: var(--t-petit); }
+  .tableau th, .tableau td { text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--trait); vertical-align: top; }
+  .tableau tr:last-child td { border-bottom: 0; }
+  .tableau th { color: var(--gris); font-weight: 400; background: var(--papier); }
+  .tableau td.chiffre { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .deux-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .deux-colonnes > div { background: var(--feuille); border: 1px solid var(--trait); border-radius: 16px; padding: 1.2rem 1.3rem; }
   .deux-colonnes ul { padding-left: 1.2rem; margin: 0; }
-  .deux-colonnes li { margin-bottom: 0.5rem; }
+  .deux-colonnes li { margin-bottom: 0.45rem; }
   .deux-colonnes h3 { font-size: var(--t-titre3); margin-bottom: 0.75rem; }
 
-  @media (max-width: 860px) {
-    .entete { padding: 0.85rem 1rem; }
-    .demo { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem 1rem 2rem; }
-    .profil { position: static; order: 2; }
-    .principal { order: 1; }
-    .accueil h1, .projet h1 { font-size: var(--t-titre2); }
-    .projet { padding: 2rem 1rem 3rem; }
+  /* ---------- Mobile ---------- */
+  @media (max-width: 880px) {
+    .demo { grid-template-columns: 1fr; padding-top: 1rem; }
+    .icone-bouton.bouton-profil { display: inline-flex; }
+    .profil {
+      position: fixed; inset: auto 0 0 0; z-index: 30; max-height: 82vh; overflow: auto; background: var(--feuille);
+      border-radius: 22px 22px 0 0; padding: 1.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 40px rgba(22, 32, 58, 0.2); transform: translateY(105%); transition: transform 0.4s var(--ressort);
+    }
+    .profil.ouvert { transform: none; }
+    .voile-profil { position: fixed; inset: 0; background: rgba(22, 32, 58, 0.35); z-index: 25; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    .voile-profil.ouvert { opacity: 1; pointer-events: auto; }
+    .profil .fermer-profil { display: inline-flex; }
+    .marque small { display: none; }
+    .agents button span.long { display: none; }
+    .agents-barre { gap: 0.4rem; }
+    .agents button { flex-direction: column; gap: 0.15rem; font-size: 0.75rem; padding: 0.45rem 0.2rem; white-space: nowrap; }
+    .agents button svg { width: 1.25rem; height: 1.25rem; }
+    .agents-barre .icone-bouton { padding: 0.55rem 0.6rem; align-self: stretch; }
+    .accueil h1 { font-size: var(--t-titre2); }
+    .projet-titre { grid-template-columns: 1fr; }
+    .projet-titre .pli-boite { order: -1; }
+    .projet-titre .pli-boite svg { width: 120px; height: 100px; }
     .deux-colonnes { grid-template-columns: 1fr; }
+    .message-moi { max-width: 90%; }
+    .tour-pli { grid-template-columns: 40px minmax(0, 1fr); gap: 0.5rem; }
+    .tour-pli > .pli-boite svg { width: 40px; height: 34px; }
+  }
+  @media (min-width: 881px) { .voile-profil, .profil .fermer-profil { display: none; } }
+  .fermer-profil { display: none; float: right; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    .gribouillis path { stroke-dashoffset: 0; opacity: 0.55; }
   }
 </style>
 </head>
 <body>
 
+<!-- Pli, la mascotte : une enveloppe. Dessinée une fois, réutilisée partout. -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <symbol id="i-envoyer" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-attente" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-trombone" viewBox="0 0 24 24"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-question" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 8.3a2 2 0 1 1 2.6 1.9c-.5.2-.6.5-.6 1v.4M12 13.6v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-situation" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 20a3.2 3.2 0 0 1 6.4 0" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-lettre" viewBox="0 0 24 24"><path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 13h7M8.5 16.5h5M14 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-nouveau" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-profil" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copier" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bouclier" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-3 7.8-7 9.5-4-1.7-7-5.2-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 12l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-telecharger" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.3v.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-calcul" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 7.5h7M8.5 12h1M11.5 12h1M14.5 12h1M8.5 15.5h1M11.5 15.5h1M14.5 15.5h1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+
+  </defs>
+</svg>
+
 <header class="entete">
-  <div class="marque">
-    <strong>Assistant CPAS</strong>
-    <span>Projet du cours AI project, ECAM</span>
-  </div>
+  <button class="marque" id="marque" type="button" aria-label="Pli, assistant CPAS : revenir à l'accueil">
+    <span class="pli-boite" aria-hidden="true"></span>
+    <span><strong>Pli</strong><small>Votre assistant pour le CPAS à Bruxelles</small></span>
+  </button>
+  <span class="badge-dev" id="badge-dev" hidden>Mode développeur</span>
   <nav class="onglets" role="tablist" aria-label="Sections">
-    <button role="tab" id="tab-demo" aria-controls="vue-demo" aria-selected="true">Essayer l'agent</button>
+    <button role="tab" id="tab-demo" aria-controls="vue-demo" aria-selected="true">Assistant</button>
     <button role="tab" id="tab-projet" aria-controls="vue-projet" aria-selected="false">Le projet</button>
   </nav>
 </header>
 
-<!-- Vue 1 : démo de l'agent -->
+<!-- Vue 1 : l'assistant -->
 <main id="vue-demo" role="tabpanel" aria-labelledby="tab-demo" class="demo">
-  <aside class="profil" aria-label="Profil de la personne">
-    <h2>Qui pose la question ?</h2>
+  <div class="voile-profil" id="voile-profil"></div>
+  <aside class="profil" id="profil" aria-label="Votre situation">
+    <button class="icone-bouton fermer-profil" type="button" id="fermer-profil" aria-label="Fermer"><svg><use href="#i-fermer"/></svg></button>
+    <h2>Votre situation</h2>
+    <p class="intro">Pli adapte ses réponses aux règles qui vous concernent.</p>
     <fieldset>
-      <legend>Situation</legend>
-      <label class="choix"><input type="radio" name="public" value="général" checked> Une personne en général</label>
-      <label class="choix"><input type="radio" name="public" value="étudiant"> Un étudiant ou une étudiante</label>
-      <label class="choix"><input type="radio" name="public" value="sans-abri"> Une personne sans abri</label>
+      <legend>Vous êtes</legend>
+      <div class="puces">
+        <label class="puce"><input type="radio" name="public" value="général" checked><span>Une personne en général</span></label>
+        <label class="puce"><input type="radio" name="public" value="étudiant"><span>Étudiant ou étudiante</span></label>
+        <label class="puce"><input type="radio" name="public" value="sans-abri"><span>Sans abri</span></label>
+      </div>
     </fieldset>
     <fieldset>
-      <legend><label for="commune">Commune</label></legend>
+      <legend><label for="commune">Votre commune</label></legend>
       <select id="commune">
         <option value="">Je ne sais pas ou autre</option>
         <option>Anderlecht</option><option>Auderghem</option><option>Berchem-Sainte-Agathe</option>
@@ -274,80 +513,91 @@
         <option>Schaerbeek</option><option>Uccle</option><option>Watermael-Boitsfort</option>
         <option>Woluwe-Saint-Lambert</option><option>Woluwe-Saint-Pierre</option>
       </select>
-      <p class="aide">Des documents propres à la commune existent pour Anderlecht, Etterbeek et Jette. Pour les autres, l'agent utilise les règles valables partout.</p>
+      <p class="aide">Anderlecht, Etterbeek et Jette ont des documents propres. Ailleurs, Pli utilise les règles valables partout.</p>
     </fieldset>
-    <div class="rappel">
-      <p>L'agent donne des informations, il ne prend aucune décision. Seul le CPAS décide, après avoir examiné votre situation.</p>
-      <p>Aucune question n'est conservée après la fermeture de la page.</p>
-      <label class="bascule"><input type="checkbox" id="technique"> Afficher les détails techniques</label>
-    </div>
+    <ul class="garanties">
+      <li><svg><use href="#i-bouclier"/></svg>Pli informe, il ne décide pas. Seul le CPAS décide, après avoir examiné votre situation.</li>
+      <li><svg><use href="#i-bouclier"/></svg>Chaque réponse cite ses sources officielles.</li>
+      <li><svg><use href="#i-bouclier"/></svg>Rien n'est conservé quand vous fermez la page.</li>
+    </ul>
   </aside>
 
   <div class="principal">
-    <!-- Choix de l'agent : chaque bouton envoie les messages à un agent différent (agents.py) -->
-    <div class="agents" id="agents" role="radiogroup" aria-label="Que voulez-vous faire ?">
-      <button type="button" role="radio" data-agent="questions" aria-checked="true">Poser une question<span>ou comprendre un courrier</span></button>
-      <button type="button" role="radio" data-agent="situation" aria-checked="false">Ma situation<span>aides possibles et dossier</span></button>
-      <button type="button" role="radio" data-agent="lettre" aria-checked="false">Écrire une lettre<span>brouillon à relire</span></button>
+    <div class="agents-barre">
+      <div class="agents" id="agents" role="radiogroup" aria-label="Que voulez-vous faire ?">
+        <span class="pastille" aria-hidden="true"></span>
+        <button type="button" role="radio" data-agent="questions" aria-checked="true"><svg aria-hidden="true"><use href="#i-question"/></svg><span>Question<span class="long"> ou courrier</span></span></button>
+        <button type="button" role="radio" data-agent="situation" aria-checked="false"><svg aria-hidden="true"><use href="#i-situation"/></svg>Ma situation</button>
+        <button type="button" role="radio" data-agent="lettre" aria-checked="false"><svg aria-hidden="true"><use href="#i-lettre"/></svg>Lettre</button>
+      </div>
+      <button class="icone-bouton bouton-profil" type="button" id="ouvrir-profil" aria-label="Votre situation"><svg><use href="#i-profil"/></svg></button>
+      <button class="icone-bouton" type="button" id="nouvelle" title="Nouvelle conversation"><svg aria-hidden="true"><use href="#i-nouveau"/></svg><span class="sr-only">Nouvelle conversation</span></button>
     </div>
+
     <div class="accueil" id="accueil">
-      <h1 id="accueil-titre">Posez votre question sur le CPAS</h1>
-      <p id="accueil-texte">L'agent cherche la réponse dans des documents officiels sur le CPAS et vous indique d'où vient chaque information. S'il ne trouve pas, il vous le dit.</p>
+      <span class="pli-boite idle" id="pli-accueil" aria-hidden="true"></span>
+      <h1 id="accueil-titre">Bonjour, je suis Pli. Que puis-je faire pour vous ?</h1>
+      <p id="accueil-texte">Je cherche la réponse dans des documents officiels sur le CPAS et je vous montre d'où vient chaque information. Si je ne trouve pas, je vous le dis.</p>
+      <div class="exemples" id="exemples" aria-label="Exemples de questions"></div>
+      <p class="compteur" id="corpus-info"></p>
     </div>
 
     <div class="fil" id="fil" aria-live="polite"></div>
 
     <form class="formulaire" id="formulaire">
-      <p class="piece-jointe" id="piece-jointe" hidden></p>
-      <label for="question" class="sr-only">Votre question</label>
+      <div class="piece-jointe" id="piece-jointe" hidden></div>
+      <label for="question" class="sr-only">Votre message</label>
       <div class="saisie">
-        <textarea id="question" rows="1" placeholder="Écrivez votre question ici" maxlength="500"></textarea>
-        <button class="bouton" type="submit" id="envoyer">Envoyer</button>
-        <label class="bouton secondaire fichier" title="Joindre la photo d'un courrier reçu">Photo
+        <label class="rond joindre" title="Joindre la photo d'un courrier reçu">
+          <svg aria-hidden="true"><use href="#i-trombone"/></svg>
+          <span class="sr-only">Joindre la photo d'un courrier</span>
           <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,application/pdf">
         </label>
-        <button class="bouton secondaire" type="button" id="nouvelle">Nouvelle conversation</button>
+        <textarea id="question" rows="1" placeholder="Écrivez votre question" maxlength="500"></textarea>
+        <button class="rond envoyer" type="submit" id="envoyer" aria-label="Envoyer" disabled><svg aria-hidden="true"><use href="#i-envoyer"/></svg></button>
       </div>
+      <p class="mention">Pli peut se tromper. Vérifiez toujours auprès de votre CPAS.</p>
     </form>
-    <div id="suggestions">
-      <div class="exemples" id="exemples" aria-label="Exemples de questions"></div>
-      <p class="compteur" id="corpus-info"></p>
-    </div>
   </div>
 </main>
 
-<!-- Vue 2 : présentation du projet -->
+<!-- Vue 2 : le projet -->
 <main id="vue-projet" role="tabpanel" aria-labelledby="tab-projet" class="projet" hidden>
-  <section>
-    <h1>Aider chacun à faire valoir ses droits au CPAS</h1>
-    <p class="chapeau">En Belgique, beaucoup de personnes qui ont droit à une aide du CPAS ne la demandent pas. Elles ne connaissent pas leurs droits, les règles sont complexes, et les démarches passent par l'écrit et le numérique.</p>
-    <p>Notre agent répond aux questions en langage simple, à partir de documents officiels, et indique toujours ses sources. Il s'adresse aux demandeurs, mais aussi aux travailleurs sociaux qui les accompagnent. Le projet vise la cible 1.3 des Objectifs de développement durable : une protection sociale pour tous.</p>
+  <section class="projet-titre">
+    <div>
+      <h1>Aider chacun à faire valoir ses droits au CPAS</h1>
+      <p class="chapeau">En Belgique, beaucoup de personnes qui ont droit à une aide du CPAS ne la demandent pas. Elles ne connaissent pas leurs droits, les règles sont complexes, et les démarches passent par l'écrit et le numérique.</p>
+      <p>Pli répond aux questions en langage simple, à partir de documents officiels, et indique toujours ses sources. Il s'adresse aux demandeurs, mais aussi aux travailleurs sociaux qui les accompagnent. Le projet vise la cible 1.3 des Objectifs de développement durable : une protection sociale pour tous.</p>
+    </div>
+    <span class="pli-boite idle" aria-hidden="true"></span>
   </section>
 
   <section>
-    <h2>Comment l'agent répond</h2>
+    <h2>Comment Pli répond</h2>
     <ol class="etapes">
       <li><strong>Il tient compte de la personne</strong><span>Sa situation (étudiant, sans abri) et sa commune déterminent quels documents sont consultés.</span></li>
-      <li><strong>Il cherche dans les documents</strong><span>La question est comparée aux passages des documents grâce au modèle mistral-embed, et les 4 passages les plus proches sont retenus.</span></li>
-      <li><strong>Il vérifie que la question est couverte</strong><span>Si aucun passage n'est assez proche, l'agent répond qu'il ne sait pas, sans même appeler le modèle de langage.</span></li>
-      <li><strong>Il rédige une réponse courte</strong><span>Un modèle Mistral écrit la réponse uniquement à partir des passages trouvés, en français simple.</span></li>
+      <li><strong>Il cherche dans les documents</strong><span>La question est comparée aux passages des documents grâce au modèle mistral-embed, et les passages les plus proches sont retenus.</span></li>
+      <li><strong>Il vérifie que la question est couverte</strong><span>Si aucun passage n'est assez proche, Pli répond qu'il ne sait pas, sans même appeler le modèle de langage.</span></li>
+      <li><strong>Il rédige une réponse courte</strong><span>Un modèle Mistral écrit la réponse uniquement à partir des passages trouvés, en langage simple.</span></li>
       <li><strong>Il contrôle ses sources</strong><span>Le programme vérifie que chaque source citée a bien été fournie au modèle. Une réponse sans source n'est jamais affichée.</span></li>
     </ol>
-  </section>
-
-  <section>
-    <h2>Les documents utilisés</h2>
-    <p id="corpus-resume">Chargement…</p>
-    <table class="tableau">
-      <thead><tr><th scope="col">Document</th><th scope="col">Éditeur</th><th scope="col">Version</th><th scope="col">Public</th><th scope="col">Commune</th></tr></thead>
-      <tbody id="corpus"></tbody>
-    </table>
   </section>
 
   <section>
     <h2>Résultats du dernier test</h2>
     <p id="bench-intro">Chargement…</p>
     <div class="mesures" id="mesures"></div>
+  </section>
+
+  <section>
+    <h2>Les documents utilisés</h2>
+    <p id="corpus-resume">Chargement…</p>
+    <div class="tableau-boite">
+      <table class="tableau">
+        <thead><tr><th scope="col">Document</th><th scope="col">Éditeur</th><th scope="col">Version</th><th scope="col">Public</th><th scope="col">Commune</th></tr></thead>
+        <tbody id="corpus"></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="deux-colonnes">
@@ -358,15 +608,14 @@
         <li>« Je ne sais pas » quand la question n'est pas couverte</li>
         <li>Contacts d'urgence affichés immédiatement en cas de détresse</li>
         <li>Les documents sont traités comme des données, jamais comme des instructions</li>
+        <li>Montants calculés par le code, avec les barèmes officiels, jamais par le modèle</li>
         <li>Aucune donnée personnelle conservée</li>
       </ul>
     </div>
     <div>
       <h3>La suite du projet</h3>
       <ul>
-        <li>Un parcours guidé qui pose des questions pour comprendre la situation</li>
-        <li>La liste personnalisée des documents à réunir pour le dossier</li>
-        <li>L'explication d'un courrier administratif à partir d'une photo</li>
+        <li>Plus de langues traduites à l'avance (ukrainien, arabe)</li>
         <li>Un mode vocal pour les personnes en difficulté avec l'écrit</li>
         <li>Un modèle qui fonctionne entièrement en local</li>
       </ul>
@@ -374,35 +623,36 @@
   </section>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
-// Textes et exemples de chaque agent (menu du haut)
+// ---------- Textes et exemples de chaque agent ----------
 const AGENTS = {
   questions: {
-    titre: "Posez votre question sur le CPAS",
-    texte: "L'agent cherche la réponse dans des documents officiels sur le CPAS et vous indique d'où vient chaque information. S'il ne trouve pas, il vous le dit.",
-    placeholder: "Écrivez votre question ici",
+    titre: "Bonjour, je suis Pli. Que puis-je faire pour vous ?",
+    texte: "Je cherche la réponse dans des documents officiels sur le CPAS et je vous montre d'où vient chaque information. Si je ne trouve pas, je vous le dis.",
+    placeholder: "Écrivez votre question, ou joignez la photo d'un courrier",
     exemples: [
       "Quelles sont les conditions pour avoir le revenu d'intégration ?",
       "En combien de temps le CPAS doit-il prendre sa décision ?",
       "Je ne suis pas d'accord avec la décision du CPAS, que faire ?",
       "Je suis sans abri, comment avoir une adresse de référence ?",
-      "Je n'arrive plus à payer ma facture d'énergie",
-      "Est-ce que je devrai rembourser le revenu d'intégration ?",
     ],
   },
   situation: {
-    titre: "Décrivez votre situation",
-    texte: "L'agent vous pose quelques questions, puis vous indique les aides du CPAS qui pourraient vous concerner et les documents à préparer. Il ne vous demandera jamais de numéro de registre national ni de numéro de compte.",
+    titre: "Parlez-moi de votre situation",
+    texte: "Je vous pose quelques questions, puis je vous indique les aides qui pourraient vous concerner, les documents à préparer et une estimation du revenu d'intégration. Je ne vous demanderai jamais de numéro de registre national ni de numéro de compte.",
     placeholder: "Décrivez votre situation",
     exemples: [
       "Je vis seule avec deux enfants et je viens de perdre mon travail",
-      "Quels documents dois-je préparer pour demander le revenu d'intégration ?",
+      "Combien je pourrais recevoir du CPAS ?",
       "Je suis étudiant et mes parents ne peuvent plus m'aider",
+      "Quels documents préparer pour demander le revenu d'intégration ?",
     ],
   },
   lettre: {
-    titre: "Préparez une lettre pour le CPAS",
-    texte: "L'agent rédige un brouillon que vous relisez, complétez et envoyez vous-même. Rien n'est envoyé à votre place.",
+    titre: "Préparons une lettre pour le CPAS",
+    texte: "Je rédige un brouillon que vous relisez, complétez et envoyez vous-même. Rien n'est envoyé à votre place.",
     placeholder: "Quelle lettre voulez-vous écrire ?",
     exemples: [
       "Une lettre pour demander un rendez-vous avec une assistante sociale",
@@ -411,12 +661,25 @@ const AGENTS = {
     ],
   },
 };
+const NOMS_AGENTS = { questions: "Question ou courrier", situation: "Ma situation", lettre: "Lettre" };
 let agentCourant = "questions";
+let sessionId = null;          // identifiant de la mémoire côté serveur
+let occupe = false;
+let photoJointe = null;    // photo choisie, envoyée avec le prochain message
+let apercu = null;         // URL locale de sa vignette
 
 const $ = (id) => document.getElementById(id);
 const fil = $("fil");
 const champ = $("question");
 const bouton = $("envoyer");
+const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const icone = (nom) => `<svg aria-hidden="true"><use href="#${nom}"/></svg>`;
+// Pli est dessiné en SVG en ligne (et non via <use>) pour que le CSS puisse animer
+// son rabat, ses yeux et son stylo selon son état (pense, cherche, ecrit...).
+const PLI = '<g class="feuille-pli"><rect x="30" y="20" width="60" height="44" rx="4"/><line x1="40" y1="30" x2="80" y2="30"/><line x1="40" y1="38" x2="72" y2="38"/></g><rect class="corps" x="10" y="32" width="100" height="62" rx="12"/><path class="pli-bas" d="M16 88 L50 64 M104 88 L70 64"/><path class="rabat" d="M13 35 Q60 74 107 35 Q108 33 104 33 L16 33 Q12 33 13 35 Z"/><g class="yeux"><ellipse class="oeil" cx="45" cy="66" rx="4.6" ry="5.6"/><ellipse class="oeil" cx="75" cy="66" rx="4.6" ry="5.6"/></g><ellipse class="joue" cx="35" cy="76" rx="5" ry="3"/><ellipse class="joue" cx="85" cy="76" rx="5" ry="3"/><path class="bouche" d="M52 78 Q60 85 68 78"/><rect class="timbre" x="89" y="75" width="13" height="13" rx="1.5"/><g class="stylo"><path class="fut" d="M104 46 L118 32 L123 37 L109 51 Z"/><path class="mine" d="M104 46 L109 51 L101 54 Z"/></g>';
+const pliSvg = () => `<svg class="pli" viewBox="-4 0 132 100" focusable="false">${PLI}</svg>`;
+document.querySelectorAll(".pli-boite").forEach((b) => { if (!b.innerHTML.trim()) b.innerHTML = pliSvg(); });
 
 function echapper(texte) {
   return String(texte ?? "").replace(/[&<>"']/g, (c) =>
@@ -440,68 +703,182 @@ function profilCourant() {
   };
 }
 
-// Onglets
+function toast(texte) {
+  const t = $("toast");
+  t.textContent = texte;
+  t.classList.add("visible");
+  clearTimeout(toast.minuteur);
+  toast.minuteur = setTimeout(() => t.classList.remove("visible"), 1800);
+}
+
+// ---------- Mode développeur : détails techniques (passages, distances, tokens) ----------
+// Caché en production. Ctrl/Cmd + Maj + D, ou 5 clics rapides sur Pli dans l'en-tête.
+function basculerDev() {
+  const actif = document.body.classList.toggle("dev");
+  $("badge-dev").hidden = !actif;
+  toast(actif ? "Mode développeur activé" : "Mode développeur désactivé");
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "d") { e.preventDefault(); basculerDev(); }
+});
+let clicsMarque = [];
+$("marque").addEventListener("click", () => {
+  const t = Date.now();
+  clicsMarque = clicsMarque.filter((x) => t - x < 1500).concat(t);
+  if (clicsMarque.length >= 5) { clicsMarque = []; basculerDev(); return; }
+  afficherVue("demo");
+});
+
+// ---------- Onglets ----------
 function afficherVue(nom) {
   for (const v of ["demo", "projet"]) {
     $("tab-" + v).setAttribute("aria-selected", String(v === nom));
     $("vue-" + v).hidden = v !== nom;
   }
+  window.scrollTo({ top: 0, behavior: reduit.matches ? "auto" : "smooth" });
+  if (nom === "projet") animerMesures();
 }
 $("tab-demo").addEventListener("click", () => afficherVue("demo"));
 $("tab-projet").addEventListener("click", () => afficherVue("projet"));
 
-// Exemples de questions, propres à l'agent choisi
+// ---------- Profil (tiroir sur mobile) ----------
+function profilOuvert(ouvert) {
+  $("profil").classList.toggle("ouvert", ouvert);
+  $("voile-profil").classList.toggle("ouvert", ouvert);
+}
+$("ouvrir-profil").addEventListener("click", () => profilOuvert(true));
+$("fermer-profil").addEventListener("click", () => profilOuvert(false));
+$("voile-profil").addEventListener("click", () => profilOuvert(false));
+document.querySelectorAll('input[name="public"], #commune').forEach((el) =>
+  el.addEventListener("change", () => toast("Situation mise à jour")));
+
+// ---------- Exemples et choix de l'agent ----------
 function afficherExemples() {
-  $("exemples").innerHTML = "";
-  for (const q of AGENTS[agentCourant].exemples) {
+  const zone = $("exemples");
+  zone.innerHTML = "";
+  AGENTS[agentCourant].exemples.forEach((q, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = q;
-    b.addEventListener("click", () => { champ.value = q; poser(); });
-    $("exemples").appendChild(b);
-  }
+    b.className = "apparait";
+    b.style.animationDelay = `${60 * i}ms`;
+    b.innerHTML = `${icone("i-chevron")}<span>${echapper(q)}</span>`;
+    b.addEventListener("click", () => { champ.value = q; majBouton(); poser(); });
+    zone.appendChild(b);
+  });
 }
 
-// Choix de l'agent. La conversation (session) est gardée : les trois agents
-// partagent la même mémoire, on peut passer de l'un à l'autre.
+// La conversation (session) est gardée : les trois agents partagent la même mémoire.
 function choisirAgent(nom, focus = true) {
   agentCourant = nom;
-  document.querySelectorAll("#agents button").forEach((b) =>
-    b.setAttribute("aria-checked", String(b.dataset.agent === nom)));
+  const boutons = [...document.querySelectorAll("#agents button")];
+  boutons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.agent === nom)));
+  const i = boutons.findIndex((b) => b.dataset.agent === nom);
+  document.querySelector("#agents .pastille").style.transform = `translateX(${i * 100}%)`;
   const a = AGENTS[nom];
   $("accueil-titre").textContent = a.titre;
   $("accueil-texte").textContent = a.texte;
-  champ.placeholder = a.placeholder;
+  if (!photoJointe) champ.placeholder = a.placeholder;
   afficherExemples();
   if (focus) champ.focus();
 }
-
-// Nom affiché de chaque agent (pour signaler un changement fait par le routeur)
-const NOMS_AGENTS = { questions: "Poser une question", situation: "Ma situation", lettre: "Écrire une lettre" };
 document.querySelectorAll("#agents button").forEach((b) =>
   b.addEventListener("click", () => choisirAgent(b.dataset.agent)));
-afficherExemples();
+// Flèches gauche/droite dans le groupe (comportement attendu d'un radiogroup)
+$("agents").addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const ordre = ["questions", "situation", "lettre"];
+  const i = (ordre.indexOf(agentCourant) + (e.key === "ArrowRight" ? 1 : 2)) % 3;
+  choisirAgent(ordre[i], false);
+  document.querySelector(`#agents button[data-agent="${ordre[i]}"]`).focus();
+});
+choisirAgent("questions", false);
 
-// Zone de saisie qui grandit avec le texte ; Entrée envoie, Maj+Entrée va à la ligne
-champ.addEventListener("input", () => { champ.style.height = "auto"; champ.style.height = champ.scrollHeight + "px"; });
+// ---------- Zone de saisie ----------
+function majBouton() { if (!occupe) bouton.disabled = champ.value.trim().length < 3 && !photoJointe; }
+champ.addEventListener("input", () => {
+  champ.style.height = "auto"; champ.style.height = champ.scrollHeight + "px"; majBouton();
+});
 champ.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); poser(); }
 });
 $("formulaire").addEventListener("submit", (e) => { e.preventDefault(); poser(); });
 
-// Détails techniques visibles ou non, y compris sur les réponses déjà affichées
-$("technique").addEventListener("change", (e) => {
-  document.querySelectorAll(".technique").forEach((t) => (t.hidden = !e.target.checked));
-});
-
 function ajouter(html) {
   const div = document.createElement("div");
-  div.innerHTML = html;
+  div.innerHTML = html.trim();
   const el = div.firstElementChild;
   fil.appendChild(el);
   return el;
 }
 
+function defiler(el, bloc = "end") {
+  requestAnimationFrame(() => el.scrollIntoView({ behavior: reduit.matches ? "auto" : "smooth", block: bloc }));
+}
+
+// ---------- Pli : états de la mascotte ----------
+function etatPli(boite, etat) {
+  boite.classList.remove("idle", "pense", "cherche", "ecrit", "content", "serieux", "salue");
+  if (etat) boite.classList.add(etat);
+}
+
+// Tour de parole de Pli : avatar + bulle. Pendant l'attente, Pli « écrit »
+// et le statut change ; la réponse arrive d'un bloc (pas de streaming).
+function ajouterTourPli(etapes) {
+  const tour = ajouter(`<div class="tour-pli">
+    <span class="pli-boite pense" aria-hidden="true">${pliSvg()}</span>
+    <div class="bulle attente" aria-busy="true">
+      <p class="statut-attente"><span>${echapper(etapes[0])}</span></p>
+      <svg class="gribouillis" viewBox="0 0 300 44" aria-hidden="true">
+        <path d="M4 14 C 30 4, 50 22, 78 12 S 120 4, 150 14 S 205 22, 236 12 S 280 8, 296 14"/>
+        <path d="M4 34 C 26 26, 48 40, 74 32 S 112 26, 140 34 S 176 40, 196 32"/>
+      </svg>
+    </div>
+  </div>`);
+  const pli = tour.querySelector(".pli-boite");
+  const statut = tour.querySelector(".statut-attente");
+  let i = 0;
+  const minuteur = setInterval(() => {
+    i = Math.min(i + 1, etapes.length - 1);
+    statut.innerHTML = `<span>${echapper(etapes[i])}</span>`;
+    etatPli(pli, i === 0 ? "pense" : i === etapes.length - 1 ? "ecrit" : "cherche");
+    if (i === etapes.length - 1) clearInterval(minuteur);
+  }, 1500);
+  setTimeout(() => etatPli(pli, "cherche"), 700);
+  defiler(tour);
+  return { tour, pli, bulle: tour.querySelector(".bulle"), arreter: () => clearInterval(minuteur) };
+}
+
+// Effet de frappe : le texte apparaît en ~1,2 s quel que soit sa longueur,
+// puis la mise en forme finale remplace le texte brut. Clic = tout afficher.
+async function taper(el, texte) {
+  if (reduit.matches || !texte) { el.innerHTML = miseEnForme(texte); return; }
+  el.classList.add("frappe");
+  let fini = false;
+  const passer = () => { fini = true; };
+  el.addEventListener("click", passer, { once: true });
+  const pas = Math.max(2, Math.ceil(texte.length / 70));
+  for (let n = 0; n < texte.length && !fini; n += pas) {
+    el.textContent = texte.slice(0, n);
+    await pause(16);
+  }
+  el.classList.remove("frappe");
+  el.innerHTML = miseEnForme(texte);
+}
+
+// Montant de l'estimation qui « compte » jusqu'à sa valeur.
+function compter(el, valeur, final) {
+  if (reduit.matches || !(valeur > 0)) { el.textContent = final; return; }
+  const fmt = new Intl.NumberFormat("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const debut = performance.now(), duree = 900;
+  const etape = (t) => {
+    const p = Math.min(1, (t - debut) / duree);
+    el.textContent = `${fmt.format(valeur * (1 - Math.pow(1 - p, 3)))} €`;
+    if (p < 1) requestAnimationFrame(etape); else el.textContent = final;
+  };
+  requestAnimationFrame(etape);
+}
+
+// ---------- Blocs de réponse ----------
 function blocTechnique(r) {
   const lignes = (r.extraits || []).map((e, i) => `
     <tr><td class="chiffre">${i + 1}</td><td>${echapper(e.titre)}, p. ${e.page}</td>
@@ -510,45 +887,43 @@ function blocTechnique(r) {
   const cout = u
     ? `Modèle ${echapper(u.modele)}, ${u.tokens_entree ?? "?"} tokens en entrée, ${u.tokens_sortie ?? "?"} en sortie, ${u.latence_s} s.`
     : "Aucun appel au modèle de langage : la question a été écartée avant.";
-  return `<div class="technique" ${$("technique").checked ? "" : "hidden"}>
+  return `<div class="technique">
     <table><thead><tr><th scope="col">#</th><th scope="col">Passage retrouvé</th><th scope="col">Distance</th></tr></thead>
     <tbody>${lignes || '<tr><td colspan="3">Aucun passage</td></tr>'}</tbody></table>
     <p>${r.agent ? `Agent ${echapper(r.agent)}, outils appelés : ${echapper((r.outils_appeles || []).join(", ") || "aucun")}. ` : ""}${cout} Seuil de pertinence : 0,45 (plus la distance est petite, plus le passage est proche).</p>
   </div>`;
 }
 
-
-// Brouillon de lettre (agent lettre) : affiché, avec un bouton qui le
-// télécharge en .txt. Le fichier est créé dans le navigateur (Blob) : le
-// serveur ne garde aucune lettre sur son disque.
+// Brouillon de lettre : téléchargé depuis le navigateur (Blob), rien n'est gardé sur le serveur.
 function blocLettre(l) {
   const lien = URL.createObjectURL(new Blob([l.texte], { type: "text/plain;charset=utf-8" }));
-  return `<div class="lettre">
-    <h3>Brouillon : ${echapper(l.objet)}</h3>
+  return `<div class="carte lettre">
+    <h3>${icone("i-lettre")}Brouillon : ${echapper(l.objet)}</h3>
     <p class="aide">Relisez et complétez les parties entre crochets avant d'envoyer la lettre vous-même.</p>
     <pre>${echapper(l.texte)}</pre>
-    <a class="bouton" href="${lien}" download="lettre-cpas.txt">Télécharger le brouillon</a>
+    <a class="bouton" href="${lien}" download="lettre-cpas.txt">${icone("i-telecharger")}Télécharger le brouillon</a>
+    <button type="button" class="bouton secondaire" data-copier>${icone("i-copier")}Copier</button>
   </div>`;
 }
 
-// Estimation du revenu d'intégration (agent situation) : tout le contenu du
-// cadre vient du code (eligibilite.py), dans la langue de la personne quand
-// une traduction fixe existe (fr, nl, en) ; sinon en français.
+// Estimation du revenu d'intégration : tout le contenu de la carte vient du
+// code (eligibilite.py), dans la langue de la personne (fr, nl, en), jamais du modèle.
 function blocEstimation(e) {
   const L = e.libelles;
   const liste = (l) => l.map((x) => `<li>${echapper(x)}</li>`).join("");
-  const source = e.sources && e.sources[0]
+  const source = e.sources && e.sources[0] && /^https?:\/\//.test(e.sources[0])
     ? `<a href="${echapper(e.sources[0])}" target="_blank" rel="noopener">SPP Intégration sociale (Primabook)</a>`
     : "SPP Intégration sociale";
-  return `<div class="estimation" ${attrLangue(e.langue_conditions)}>
-    <h3>${echapper(L.titre)}</h3>
-    <p class="montant">${echapper(e.montant_texte)} <span>${echapper(L.par_mois)}</span></p>
-    <h4>${echapper(L.detail)}</h4>
-    <ul>${liste(e.detail)}</ul>
+  return `<div class="carte estimation" ${attrLangue(e.langue_conditions)}>
+    <h3>${icone("i-calcul")}${echapper(L.titre)}</h3>
+    <p class="montant"><b data-montant="${Number(e.montant_mensuel_estime) || 0}" data-final="${echapper(e.montant_texte)}">${echapper(e.montant_texte)}</b> <span>${echapper(L.par_mois)}</span></p>
     <h4>${echapper(L.conditions)}</h4>
     <ul>${liste(e.conditions_a_verifier)}</ul>
-    <h4>${echapper(L.limites)}</h4>
-    <ul>${liste(e.limites)}</ul>
+    <details>
+      <summary>${icone("i-chevron")}${echapper(L.detail)}</summary>
+      <div class="contenu-replie"><ul>${liste(e.detail)}</ul>
+      <h4>${echapper(L.limites)}</h4><ul>${liste(e.limites)}</ul></div>
+    </details>
     <p class="aide">${echapper(e.avertissement)}</p>
     <p class="aide">${echapper(L.source)} ${echapper(e.baremes_du_texte)} : ${source}.</p>
   </div>`;
@@ -559,24 +934,22 @@ function blocSources(sources) {
     const annee = parseInt(String(s.date).slice(0, 4), 10);
     const ancien = annee && annee < 2020
       ? `<span class="ancien">Document de ${annee} : certaines règles ont pu changer, vérifiez auprès du CPAS.</span>` : "";
-
-    // Titre du document : un lien s'il y a une URL, du texte sinon.
-    // On n'accepte que les liens http(s) : par sécurité, aucune autre forme
-    // de lien (javascript:, etc.) ne doit pouvoir être injectée dans la page.
-    // target="_blank" : ouvre le PDF dans un nouvel onglet, la conversation reste ouverte.
-    // rel="noopener" : le nouvel onglet ne peut pas agir sur la page de l'agent.
+    // Seuls les liens http(s) sont acceptés (aucun javascript: injecté) ;
+    // nouvel onglet, sans accès à la page de l'assistant (noopener).
     const lienValide = s.url && /^https?:\/\//.test(s.url);
     const titre = lienValide
       ? `<a href="${echapper(s.url)}" target="_blank" rel="noopener">${echapper(s.titre)}</a>`
       : echapper(s.titre);
-
     return `<li class="source">
-      <blockquote><mark>${echapper(s.extrait.trim().replace(/[.…\s]+$/, ""))}…</mark></blockquote>
+      <blockquote><mark>${echapper(String(s.extrait || "").trim().replace(/[.…\s]+$/, ""))}…</mark></blockquote>
       <p class="ref"><strong>${titre}</strong>, page ${s.page}. ${echapper(s.editeur)}, version ${echapper(s.date)}.</p>
       ${ancien}
     </li>`;
   }).join("");
-  return `<div class="sources"><h3>D'où vient cette réponse</h3><ol>${items}</ol></div>`;
+  return `<details class="sources">
+    <summary>${icone("i-chevron")}D'où vient cette réponse (${sources.length} ${sources.length > 1 ? "sources" : "source"})</summary>
+    <ol class="contenu-replie">${items}</ol>
+  </details>`;
 }
 
 const NOMS_LANGUES = { fr: "français", nl: "néerlandais", en: "anglais", ar: "arabe", es: "espagnol",
@@ -590,8 +963,7 @@ function attrLangue(code) {
 // Note en français pour l'agent du CPAS qui regarde l'écran avec la personne.
 function noteLangue(code) {
   if (!code || code === "fr" || !NOMS_LANGUES[code]) return "";
-  return `<p class="note-langue">Réponse en ${NOMS_LANGUES[code]}, rédigée à partir de documents en français.
-    Les termes entre parenthèses sont les noms officiels à utiliser au CPAS.</p>`;
+  return `<p class="note-langue">Réponse en ${NOMS_LANGUES[code]}, rédigée à partir de documents en français. Les termes entre parenthèses sont les noms officiels à utiliser au CPAS.</p>`;
 }
 
 // Textes d'urgence. Traductions à faire relire par des locuteurs natifs.
@@ -664,16 +1036,15 @@ const URGENCE_TXT = {
 function blocUrgence(type, langue) {
   const t = URGENCE_TXT[langue] || URGENCE_TXT.fr;
   // Les lignes d'écoute belges répondent en français ou en néerlandais :
-  // on met en premier celle qui correspond à la langue de la personne.
+  // celle qui correspond à la langue de la personne vient en premier.
   const nl = langue === "nl";
-  const ligne = (fr, nlNum) => nl
-    ? `<strong dir="ltr">${nlNum}</strong> (NL), <strong dir="ltr">${fr}</strong> (FR)`
-    : `<strong dir="ltr">${fr}</strong> (FR), <strong dir="ltr">${nlNum}</strong> (NL)`;
+  const tel = (num) => `<a class="appel" dir="ltr" href="tel:${num.replace(/\s/g, "")}">${num}</a>`;
+  const ligne = (fr, nlNum) => nl ? `${tel(nlNum)} (NL), ${tel(fr)} (FR)` : `${tel(fr)} (FR), ${tel(nlNum)} (NL)`;
   return `<div class="urgence" role="alert" ${attrLangue(langue)}>
-    <h3>${t.titre}</h3>
+    <h3>${icone("i-alerte")}${t.titre}</h3>
     <p>${t[type]}</p>
     <ul>
-      <li>${t.appel} <strong dir="ltr">112</strong>.</li>
+      <li>${t.appel} ${tel("112")}.</li>
       ${type === "vie" ? `<li>${t.suicide} ${ligne("0800 32 123", "1813")}</li>` : ""}
       ${type === "danger" ? `<li>${t.violence} ${ligne("0800 30 030", "1712")}</li>` : ""}
       <li>${t.cpas}</li>
@@ -681,50 +1052,75 @@ function blocUrgence(type, langue) {
   </div>`;
 }
 
-let sessionId = null;  // identifiant de la mémoire côté serveur
+function etiquette(r) {
+  if (r.sources && r.sources.length) return `<span class="etiquette trouve">${icone("i-ok")}Trouvé dans les documents officiels</span>`;
+  if (r.estimation) return `<span class="etiquette trouve">${icone("i-calcul")}Barèmes officiels</span>`;
+  return "";
+}
 
+// Copier la réponse (ou le brouillon) dans le presse-papiers
+fil.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copier]");
+  if (!b) return;
+  const source = b.closest(".lettre")?.querySelector("pre") || b.closest(".bulle")?.querySelector(".texte");
+  try { await navigator.clipboard.writeText(source.innerText); toast("Copié"); }
+  catch { toast("Impossible de copier"); }
+});
+
+// ---------- Nouvelle conversation ----------
 $("nouvelle").addEventListener("click", async () => {
+  if (occupe) return;
   if (sessionId) {
-    await fetch("/api/oublier", { method: "POST", headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ session_id: sessionId }) });
+    fetch("/api/oublier", { method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ session_id: sessionId }) }).catch(() => {});
   }
   sessionId = null;
   fil.innerHTML = "";
   $("accueil").hidden = false;
-  $("suggestions").hidden = false;
+  etatPli($("pli-accueil"), "salue");
+  setTimeout(() => etatPli($("pli-accueil"), "idle"), 1900);
+  afficherExemples();
+  toast("Nouvelle conversation : tout a été effacé");
   champ.focus();
 });
 
-// Message d'erreur avec un bouton « Réessayer » qui renvoie la même question.
-function ajouterErreur(contenu, question) {
-  const el = ajouter(`<div class="erreur">${contenu}
-    <p><button type="button" class="bouton secondaire">Réessayer</button></p></div>`);
-  el.querySelector("button").addEventListener("click", () => {
-    el.remove();
-    champ.value = question;
-    poser();
-  });
+// Message d'erreur dans la bulle de Pli, avec « Réessayer » (détail technique en mode développeur).
+function remplirErreur(t, message, detail, question) {
+  t.arreter();
+  etatPli(t.pli, "serieux");
+  t.tour.classList.add("erreur");
+  t.bulle.classList.remove("attente");
+  t.bulle.removeAttribute("aria-busy");
+  t.bulle.innerHTML = `<div class="texte"><p><strong>${echapper(message)}</strong></p></div>
+    <div class="technique"><code>${echapper(detail)}</code></div>
+    ${question ? `<button type="button" class="bouton secondaire">${icone("i-envoyer")}Réessayer</button>` : ""}`;
+  const b = t.bulle.querySelector("button");
+  if (b) b.addEventListener("click", () => { t.tour.remove(); champ.value = question; majBouton(); poser(); });
+}
+
+function verrouiller(oui) {
+  occupe = oui;
+  bouton.classList.toggle("occupe", oui);
+  bouton.innerHTML = icone(oui ? "i-attente" : "i-envoyer");
+  bouton.disabled = oui;
+  if (!oui) majBouton();
 }
 
 async function poser() {
   const question = champ.value.trim();
-  if (bouton.disabled) return;
+  if (occupe) return;
 
-  // Photo jointe : elle part d'abord. Le message, s'il y en a un, est
-  // ensuite envoyé normalement (routeur → agent questions, qui relit le
-  // document avec son outil lire_document_recu).
+  // Photo jointe : elle part d'abord ; le message éventuel suit (routeur →
+  // agent questions, qui relit le document avec lire_document_recu).
   if (photoJointe) {
     const fichier = photoJointe;
     photoJointe = null;
     afficherPhotoJointe();
     champ.value = ""; champ.style.height = "auto";
-    bouton.disabled = true;
+    verrouiller(true);
     const lu = await envoyerPhoto(fichier, question);
-    bouton.disabled = false;
-    if (!lu || question.length < 3) {
-      fil.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
+    verrouiller(false);
+    if (!lu || question.length < 3) return;
     return poserMessage(question, false);
   }
   if (question.length < 3) return;
@@ -734,17 +1130,14 @@ async function poser() {
 // afficherQuestion : false quand la question est déjà affichée avec la photo.
 async function poserMessage(question, afficherQuestion) {
   const profil = profilCourant();
-
   $("accueil").hidden = true;
-  $("suggestions").hidden = true;
-  const precision = [libellePublic(profil.public), profil.commune].filter(Boolean).join(", ");
+  const precision = [libellePublic(profil.public), profil.commune].filter(Boolean).join(" · ");
   if (afficherQuestion) {
-    ajouter(`<div class="question-utilisateur" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
+    ajouter(`<div class="message-moi" dir="auto">${echapper(question)}<span class="profil-question">${echapper(precision)}</span></div>`);
   }
   champ.value = ""; champ.style.height = "auto";
-  bouton.disabled = true; bouton.textContent = "Recherche…";
-  const attente = ajouter(`<div class="attente">L'agent travaille<span class="ligne"></span></div>`);
-  attente.scrollIntoView({ behavior: "smooth", block: "end" });
+  verrouiller(true);
+  const t = ajouterTourPli(["Je lis votre question…", "Je cherche dans les documents officiels…", "Je rédige la réponse…"]);
 
   try {
     const rep = await fetch("/api/ask", {
@@ -753,49 +1146,62 @@ async function poserMessage(question, afficherQuestion) {
       body: JSON.stringify({ question, ...profil, session_id: sessionId, agent: agentCourant }),
     });
     const r = await rep.json();
-    attente.remove();
     if (r.session_id) sessionId = r.session_id;
+    t.arreter();
 
-    // Le routeur a choisi un autre agent que le menu (ex. demande de lettre
-    // dans « Ma situation ») : on le signale et on met le menu à jour.
+    // Le routeur a choisi un autre agent que le menu : on le signale.
     if (r.agent && r.agent !== agentCourant) {
-      ajouter(`<p class="compteur">Demande transmise à l'agent « ${echapper(NOMS_AGENTS[r.agent])} ».</p>`);
+      fil.insertBefore(Object.assign(document.createElement("p"), {
+        className: "relais", textContent: `Pli passe en mode « ${NOMS_AGENTS[r.agent]} »`,
+      }), t.tour);
       choisirAgent(r.agent, false);
     }
 
     if (!rep.ok) {
-      ajouterErreur(`<p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong> Vérifiez que la clé MISTRAL_API_KEY est dans le fichier .env et que l'index a été construit.</p><code>${echapper(r.detail || rep.status)}</code>`, question);
-    } else if (r.urgence) {
-      ajouter(blocUrgence(r.urgence, r.langue));
-    } else if (r.trouve) {
-      ajouter(`<div class="reponse">
-        <p class="statut">${r.agent ? `Agent « ${echapper(NOMS_AGENTS[r.agent] || r.agent)} »` : "Réponse"}${r.sources && r.sources.length ? " · réponse trouvée dans les documents" : ""}</p>
-        ${noteLangue(r.langue)}
-        <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(r.reponse)}</div>
-        ${(r.lettres || []).map(blocLettre).join("")}
-        ${r.estimation ? blocEstimation(r.estimation) : ""}
-        ${r.sources && r.sources.length ? blocSources(r.sources) : ""}
-        ${blocTechnique(r)}
-      </div>`);
-    } else {
-      ajouter(`<div class="reponse introuvable">
-        <p class="statut">Pas de réponse dans les documents</p>
-        <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(r.reponse)}</div>
-        ${blocTechnique(r)}
-      </div>`);
+      remplirErreur(t, r.erreur || "Pli n'a pas pu répondre pour le moment.", r.detail || rep.status, question);
+      return;
     }
+    if (r.urgence) {
+      etatPli(t.pli, "serieux");
+      t.bulle.outerHTML = blocUrgence(r.urgence, r.langue);
+      return;
+    }
+
+    const trouve = r.trouve;
+    etatPli(t.pli, "ecrit");
+    t.bulle.classList.remove("attente");
+    t.bulle.removeAttribute("aria-busy");
+    t.bulle.innerHTML = `
+      <p class="qui">Pli ${etiquette(r) || (r.categorie === "hors_sujet" ? `<span class="etiquette neutre">Hors du champ de Pli</span>`
+        : trouve ? "" : `<span class="etiquette neutre">Pas de réponse dans les documents</span>`)}</p>
+      ${noteLangue(r.langue)}
+      <div class="texte" ${attrLangue(r.langue)}></div>`;
+    await taper(t.bulle.querySelector(".texte"), r.reponse || "");
+
+    const suite = document.createElement("div");
+    suite.innerHTML = `
+      ${(r.lettres || []).map(blocLettre).join("")}
+      ${r.estimation ? blocEstimation(r.estimation) : ""}
+      ${r.sources && r.sources.length ? blocSources(r.sources) : ""}
+      ${(r.lettres || []).length ? "" : `<div class="actions-bulle"><button type="button" class="petit-bouton" data-copier>${icone("i-copier")}Copier la réponse</button></div>`}
+      ${blocTechnique(r)}`;
+    t.bulle.append(...suite.childNodes);
+    const m = t.bulle.querySelector("[data-montant]");
+    if (m) compter(m, Number(m.dataset.montant), m.dataset.final);
+    etatPli(t.pli, "content");
+    setTimeout(() => etatPli(t.pli, null), 700);
   } catch (err) {
-    attente.remove();
-    ajouterErreur(`<p><strong>Le serveur est injoignable.</strong> Vérifiez qu'il tourne avec la commande uvicorn dans le terminal.</p><code>${echapper(err)}</code>`, question);
+    remplirErreur(t, "Pli n'arrive pas à joindre le serveur. Vérifiez votre connexion et réessayez.", String(err), question);
   } finally {
-    bouton.disabled = false; bouton.textContent = "Envoyer";
-    fil.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+    verrouiller(false);
+    defiler(t.tour, "start");
     champ.focus();
   }
 }
 
-// Photo d'un document reçu : le fichier est lu dans le navigateur, encodé en
-// base64 et envoyé à /api/photo (OCR, masquage, explication : photo.py).
+// ---------- Photo d'un document reçu ----------
+// Le fichier est lu dans le navigateur, encodé en base64 et envoyé à /api/photo
+// (OCR, masquage des données sensibles, explication : photo.py).
 function lireBase64(fichier) {
   return new Promise((ok, erreur) => {
     const lecteur = new FileReader();
@@ -808,69 +1214,70 @@ function lireBase64(fichier) {
 function blocDocument(r) {
   // Document suspect : rien de son contenu n'est affiché comme un fait.
   if (r.suspect) {
-    return `<div class="reponse introuvable"><p class="statut">Document non analysé</p>
-      <p>Ce document contient des phrases qui ressemblent à des instructions adressées à un assistant.
-      Par prudence, son contenu n'est pas expliqué. Montrez-le directement à votre CPAS.</p></div>`;
+    return `<p class="qui">Pli <span class="etiquette neutre">${icone("i-bouclier")}Document non analysé</span></p>
+      <div class="texte"><p>Ce document contient des phrases qui ressemblent à des instructions adressées à un assistant.
+      Par prudence, je ne l'explique pas. Montrez-le directement à votre CPAS.</p></div>`;
   }
   const e = r.explication;
-  if (!e) return `<div class="reponse introuvable"><p>Le document a été lu, mais pas expliqué. Posez votre question sur ce document.</p></div>`;
+  if (!e) return `<div class="texte"><p>J'ai lu le document, mais je n'ai pas pu l'expliquer. Posez-moi votre question sur ce document.</p></div>`;
   const masques = Object.entries(r.masques || {}).map(([nom, n]) => `${n} ${nom}`).join(", ");
   const echeances = (e.echeances || []).map((x) => `<li><strong>${echapper(x.quand)}</strong> : ${echapper(x.quoi)}</li>`).join("");
   const actions = (e.actions || []).map((a) => `<li>${echapper(a)}</li>`).join("");
-  return `<div class="reponse document">
-    <p class="statut">Document lu</p>
-    <dl><dt>Type</dt><dd>${echapper(e.type_document)}</dd>
-        <dt>Expéditeur</dt><dd>${echapper(e.expediteur)}</dd>
-        ${e.date_document ? `<dt>Date</dt><dd>${echapper(e.date_document)}</dd>` : ""}</dl>
-    <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(e.resume)}</div>
-    ${actions ? `<h3>Ce que vous pouvez faire</h3><ul>${actions}</ul>` : ""}
-    ${echeances ? `<h3>Délais</h3><ul>${echeances}</ul>` : ""}
-    ${masques ? `<p class="compteur">Masqué avant analyse : ${echapper(masques)}.</p>` : ""}
-    ${e.question_recherche ? `<div class="exemples"><button type="button" data-q="${echapper(e.question_recherche)}">${echapper(e.question_recherche)}</button></div>` : ""}
-  </div>`;
+  return `<p class="qui">Pli <span class="etiquette trouve">${icone("i-ok")}Document lu</span></p>
+    <div class="document">
+      <dl><dt>Type</dt><dd>${echapper(e.type_document)}</dd>
+          <dt>Expéditeur</dt><dd>${echapper(e.expediteur)}</dd>
+          ${e.date_document ? `<dt>Date</dt><dd>${echapper(e.date_document)}</dd>` : ""}</dl>
+      <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(e.resume)}</div>
+      ${echeances ? `<h4>Délais</h4><ul class="delai" ${attrLangue(r.langue)}>${echeances}</ul>` : ""}
+      ${actions ? `<h4>Ce que vous pouvez faire</h4><ul ${attrLangue(r.langue)}>${actions}</ul>` : ""}
+      ${masques ? `<p class="aide">${icone("i-bouclier")} Masqué avant analyse : ${echapper(masques)}.</p>` : ""}
+      ${e.question_recherche ? `<div class="suggestion"><button type="button" data-q="${echapper(e.question_recherche)}">${icone("i-loupe")}${echapper(e.question_recherche)}</button></div>` : ""}
+    </div>`;
 }
 
-// Photo jointe : choisir un fichier ne l'envoie PAS. Il est mis en attente
-// (étiquette au-dessus du champ), la personne peut écrire un message, puis
-// « Envoyer » envoie les deux : la photo d'abord, le message ensuite.
-let photoJointe = null;
+// Choisir un fichier ne l'envoie PAS : il attend au-dessus du champ, la personne
+// peut écrire un message, puis Envoyer envoie la photo d'abord, le message ensuite.
 const TAILLE_MAX = 5 * 1024 * 1024;           // 5 Mo, comme photo.verifier()
 
 function afficherPhotoJointe() {
   const zone = $("piece-jointe");
+  if (apercu) { URL.revokeObjectURL(apercu); apercu = null; }
   if (!photoJointe) {
     zone.hidden = true;
     zone.innerHTML = "";
     champ.placeholder = AGENTS[agentCourant].placeholder;
+    majBouton();
     return;
   }
+  const image = photoJointe.type.startsWith("image/");
+  if (image) apercu = URL.createObjectURL(photoJointe);
+  const taille = `${(photoJointe.size / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
   zone.hidden = false;
-  zone.innerHTML = `Photo jointe : <strong>${echapper(photoJointe.name)}</strong>
-    <button type="button" class="lien" id="retirer-photo">Retirer</button>`;
-  $("retirer-photo").addEventListener("click", () => { photoJointe = null; afficherPhotoJointe(); });
-  champ.placeholder = "Ajoutez une question sur ce document (facultatif), puis Envoyer";
+  zone.innerHTML = `${image ? `<img src="${apercu}" alt="">` : `<span class="rond" style="background:var(--voile)">${icone("i-lettre")}</span>`}
+    <span class="nom">${echapper(photoJointe.name)}<span class="detail">${taille} · prêt à envoyer</span></span>
+    <button type="button" id="retirer-photo" aria-label="Retirer la photo">${icone("i-fermer")}</button>`;
+  $("retirer-photo").addEventListener("click", () => { photoJointe = null; afficherPhotoJointe(); champ.focus(); });
+  champ.placeholder = "Ajoutez une question sur ce document (facultatif)";
+  majBouton();
 }
 
 $("photo").addEventListener("change", (ev) => {
   const fichier = ev.target.files[0];
   ev.target.value = "";                       // permet de rechoisir le même fichier
   if (!fichier) return;
-  if (fichier.size > TAILLE_MAX) {
-    ajouter(`<div class="erreur"><p><strong>Fichier trop lourd (5 Mo maximum).</strong></p></div>`);
-    return;
-  }
+  if (fichier.size > TAILLE_MAX) { toast("Fichier trop lourd : 5 Mo maximum"); return; }
   photoJointe = fichier;
   afficherPhotoJointe();
   champ.focus();
 });
 
-// Envoi de la photo à /api/photo (OCR, masquage, explication : photo.py).
-// Renvoie true si le document a été lu et expliqué.
+// Envoi à /api/photo. Renvoie true si le document a été lu et expliqué.
 async function envoyerPhoto(fichier, question = "") {
   $("accueil").hidden = true;
-  $("suggestions").hidden = true;
-  ajouter(`<div class="question-utilisateur" dir="auto">Photo envoyée : ${echapper(fichier.name)}${question ? `<br>${echapper(question)}` : ""}</div>`);
-  const attente = ajouter(`<div class="attente">Lecture du document<span class="ligne"></span></div>`);
+  const vignette = fichier.type.startsWith("image/") ? URL.createObjectURL(fichier) : null;
+  ajouter(`<div class="message-moi" dir="auto">${vignette ? `<img class="vignette" src="${vignette}" alt="Photo du courrier envoyé">` : ""}${echapper(fichier.name)}${question ? `<br>${echapper(question)}` : ""}</div>`);
+  const t = ajouterTourPli(["Je lis votre document…", "Je masque vos données personnelles…", "J'explique le document…"]);
   try {
     const rep = await fetch("/api/photo", {
       method: "POST",
@@ -880,44 +1287,61 @@ async function envoyerPhoto(fichier, question = "") {
                              session_id: sessionId, question: question || null }),
     });
     const r = await rep.json();
-    attente.remove();
     if (r.session_id) sessionId = r.session_id;
+    t.arreter();
     if (!rep.ok) {
-      ajouter(`<div class="erreur"><p><strong>${echapper(r.erreur || "Erreur du serveur.")}</strong></p><code>${echapper(r.detail || rep.status)}</code></div>`);
+      remplirErreur(t, r.erreur || "Pli n'a pas pu lire ce document.", r.detail || rep.status, null);
       return false;
     }
     choisirAgent("questions", false);
-    // Photo + message, document lu sans problème : la réponse de l'agent
-    // au message suit juste après. On n'affiche pas la carte complète, qui
-    // dirait la même chose (vu en test : résumé puis réponse identiques),
-    // seulement une ligne qui confirme la lecture et le masquage.
+    t.bulle.classList.remove("attente");
+    t.bulle.removeAttribute("aria-busy");
+    // Photo + message, document lu : la réponse de l'agent suit juste après ;
+    // on confirme seulement la lecture (sinon résumé et réponse se répètent).
     if (question.length >= 3 && !r.suspect && r.explication) {
       const e = r.explication;
       const masques = Object.entries(r.masques || {}).map(([nom, n]) => `${n} ${nom}`).join(", ");
-      ajouter(`<p class="compteur">Document lu : ${echapper(e.type_document)}, ${echapper(e.expediteur)}.${masques ? ` Masqué avant analyse : ${echapper(masques)}.` : ""}</p>`);
+      t.bulle.innerHTML = `<p class="qui">Pli <span class="etiquette trouve">${icone("i-ok")}Document lu</span></p>
+        <div class="texte"><p>${echapper(e.type_document)}, ${echapper(e.expediteur)}.${masques ? ` Masqué avant analyse : ${echapper(masques)}.` : ""}</p></div>`;
+      etatPli(t.pli, null);
       return true;
     }
-    // Photo seule (ou document suspect) : la carte complète.
-    const el = ajouter(blocDocument(r));
-    // La question sur la règle générale (proposée par photo.py) est envoyée
-    // comme un message normal : routeur → agent questions → documents.
-    el.querySelectorAll("button[data-q]").forEach((b) =>
-      b.addEventListener("click", () => { champ.value = b.dataset.q; poser(); }));
+    etatPli(t.pli, r.suspect ? "serieux" : "content");
+    t.bulle.innerHTML = blocDocument(r);
+    // La question sur la règle générale est envoyée comme un message normal.
+    t.bulle.querySelectorAll("button[data-q]").forEach((b) =>
+      b.addEventListener("click", () => { champ.value = b.dataset.q; majBouton(); poser(); }));
+    if (!r.suspect) setTimeout(() => etatPli(t.pli, null), 700);
+    defiler(t.tour, "start");
     return !r.suspect;
   } catch (err) {
-    attente.remove();
-    ajouter(`<div class="erreur"><p><strong>Le serveur est injoignable.</strong></p><code>${echapper(err)}</code></div>`);
+    remplirErreur(t, "Pli n'arrive pas à joindre le serveur. Vérifiez votre connexion et réessayez.", String(err), null);
     return false;
   }
 }
 
-// Informations du projet (corpus, résultats)
+// ---------- Le projet : documents et résultats ----------
 function pourcent(x) { return x == null ? "–" : Math.round(x * 100) + " %"; }
+let mesuresAnimees = false;
+function animerMesures() {
+  if (mesuresAnimees || reduit.matches) return;
+  mesuresAnimees = true;
+  document.querySelectorAll(".mesure strong[data-valeur]").forEach((el) => {
+    const cible = Number(el.dataset.valeur), suffixe = el.dataset.suffixe || "";
+    const debut = performance.now();
+    const etape = (t) => {
+      const p = Math.min(1, (t - debut) / 900);
+      el.textContent = Math.round(cible * (1 - Math.pow(1 - p, 3))) + suffixe;
+      if (p < 1) requestAnimationFrame(etape); else el.textContent = el.dataset.final;
+    };
+    requestAnimationFrame(etape);
+  });
+}
 
 fetch("/api/info").then((r) => r.json()).then((info) => {
   const n = info.sources.length;
-  $("corpus-info").textContent = `${n} documents, ${info.nb_chunks ?? "?"} passages indexés. Modèle : ${info.modele}.`;
-  $("corpus-resume").textContent = `${n} documents publics, découpés en ${info.nb_chunks ?? "?"} passages. Chaque passage garde sa source, sa page et sa date, pour que l'agent puisse citer d'où vient l'information.`;
+  $("corpus-info").textContent = `${n} documents officiels · ${info.nb_chunks ?? "?"} passages · modèle ${info.modele}`;
+  $("corpus-resume").textContent = `${n} documents publics, découpés en ${info.nb_chunks ?? "?"} passages. Chaque passage garde sa source, sa page et sa date, pour que Pli puisse citer d'où vient l'information.`;
   $("corpus").innerHTML = info.sources.map((s) => `<tr>
     <td>${echapper(s.titre)}</td><td>${echapper(s.editeur)}</td><td class="chiffre">${echapper(s.date)}</td>
     <td>${echapper(s.public)}</td><td>${echapper(s.commune)}</td></tr>`).join("");
@@ -925,21 +1349,31 @@ fetch("/api/info").then((r) => r.json()).then((info) => {
   const b = info.benchmark;
   if (!b) { $("bench-intro").textContent = "Aucun résultat de test disponible pour le moment."; return; }
   const [fausses, horsSujet] = String(b.fausses_reponses).split("/");
-  $("bench-intro").textContent = `Test sur ${b.nb_questions} questions (jeu « ${b.split} »), avec le modèle ${b.modele}, le ${b.date.replace("T", " à ")}.`;
+  $("bench-intro").textContent = `Test sur ${b.nb_questions} questions (jeu « ${b.split} »), avec le modèle ${b.modele}, le ${String(b.date).replace("T", " à ")}.`;
+  const pc = (x) => x == null ? null : Math.round(x * 100);
   const mesures = [
-    [pourcent(b.exactitude_decision), "de bonnes décisions : répondre quand c'est possible, refuser sinon"],
-    [`${fausses} sur ${horsSujet}`, "questions hors sujet auxquelles l'agent a quand même répondu"],
-    [pourcent(b.hit_at_k), "des questions où le bon passage a été retrouvé"],
-    [pourcent(b.couverture_faits), "des éléments attendus présents dans les réponses"],
-    [pourcent(b.precision_citations), "des sources citées qui étaient attendues"],
-    [`${String(b.latence_moyenne_s).replace(".", ",")} s`, "de temps de réponse moyen du modèle"],
+    [pc(b.exactitude_decision), " %", "de bonnes décisions : répondre quand c'est possible, refuser sinon"],
+    [null, "", "questions hors sujet auxquelles Pli a quand même répondu", `${fausses} sur ${horsSujet}`],
+    [pc(b.hit_at_k), " %", "des questions où le bon passage a été retrouvé"],
+    [pc(b.couverture_faits), " %", "des éléments attendus présents dans les réponses"],
+    [pc(b.precision_citations), " %", "des sources citées qui étaient attendues"],
+    [null, "", "de temps de réponse moyen du modèle", `${String(b.latence_moyenne_s).replace(".", ",")} s`],
   ];
-  $("mesures").innerHTML = mesures.map(([v, l]) => `<div class="mesure"><strong>${v}</strong><span>${l}</span></div>`).join("");
+  $("mesures").innerHTML = mesures.map(([v, suf, l, texte]) => {
+    const final = texte ?? (v == null ? "–" : v + suf);
+    const data = v != null && texte == null ? `data-valeur="${v}" data-suffixe="${suf}" data-final="${echapper(final)}"` : "";
+    return `<div class="mesure"><strong ${data}>${echapper(final)}</strong><span>${l}</span></div>`;
+  }).join("");
+  if (!$("vue-projet").hidden) { mesuresAnimees = false; animerMesures(); }
 }).catch(() => {
   $("corpus-info").textContent = "";
-  $("corpus-resume").textContent = "Impossible de charger les informations du projet.";
-  $("bench-intro").textContent = "";
+  $("bench-intro").textContent = "Informations indisponibles pour le moment.";
+  $("corpus-resume").textContent = "";
 });
+
+// Accueil : Pli salue une fois à l'ouverture de la page.
+etatPli($("pli-accueil"), "salue");
+setTimeout(() => etatPli($("pli-accueil"), "idle"), 1900);
 </script>
 </body>
 </html>

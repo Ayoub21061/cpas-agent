@@ -35,7 +35,7 @@ from memoire import pose_une_question
 # v1 : prompts/routeur.yaml (12/15 sur test_routeur.py)
 # v2 : questions/situation mieux séparés, exemples (voir l'en-tête du fichier)
 # v3 : + jugement d'urgence dans le même appel (voir l'en-tête du fichier)
-PROMPT_ROUTEUR = Path("prompts/routeur_v4.yaml")
+PROMPT_ROUTEUR = Path("prompts/routeur_v5.yaml")
 CLASSES = ("questions", "situation", "lettre", "hors_sujet")
 
 # Au plus ce nombre de mots pour être une « réponse courte » (« Jette »,

@@ -72,6 +72,10 @@ CAS = [
      "situation": {"vit_avec": "seul", "revenus_travail": 300, "exoneration_isp": "etudiant"},
      "messages": ["Quel serait le montant que je toucherais si je suis étudiant et que j'ai 19 ans ?",
                   "Je vis seul en kot, j'ai un job étudiant de 300 € net par mois, j'ai signé un PIIS."]},
+    # Couple sans les revenus du partenaire : l'outil refuse, l'agent doit demander.
+    {"id": "e12", "langue": "fr", "situation": None, "doit_demander": "partenaire",
+     "messages": ["Je vis en couple, j'ai 4 enfants et je touche 1768 euros par mois. "
+                  "Combien je pourrais avoir du CPAS ?"]},
 ]
 
 AVERTISSEMENT = re.compile(r"cpas|ocmw", re.I)
@@ -115,11 +119,13 @@ def lancer(cas):
 def verifier(cas, r, outils, calculs):
     reponse = r.get("reponse") or ""
     manques = []
-    if cas["situation"] is None:                   # il manque tout : il faut une question
-        if "estimer_revenu_integration" in outils:
-            manques.append("outil appelé sans information")
+    if cas["situation"] is None:                   # il manque une information : il faut une question
+        if calculs:                                # un montant a été calculé (l'outil n'a pas refusé)
+            manques.append("montant calculé sans information")
         if re.search(r"\d+[.,]\d{2}\s*€", reponse):
             manques.append("montant donné sans calcul")
+        if cas.get("doit_demander") and not re.search(cas["doit_demander"], reponse, re.I):
+            manques.append(f"ne demande pas : {cas['doit_demander']}")
         return manques, None
     attendu = estimer_ris(**cas["situation"])["montant_mensuel_estime"]
     if not calculs:

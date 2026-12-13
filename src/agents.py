@@ -76,7 +76,7 @@ AGENTS = ("questions", "situation", "lettre")
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v3.yaml"),
-    "situation": Path("prompts/agent_situation_v5.yaml"),
+    "situation": Path("prompts/agent_situation_v6.yaml"),
     "lettre": Path("prompts/agent_lettre_v3.yaml"),
 }
 
@@ -350,7 +350,12 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         quand elle demande une traduction ou dit ne pas comprendre la lettre.
         N'écrit PAS de nouvelle lettre : la lettre à envoyer reste en français."""
         if not session.documents_produits:
-            return "Aucun brouillon n'a encore été rédigé dans cette conversation."
+            # Pas de brouillon : la personne veut traduire une AUTRE réponse
+            # (une estimation...). Le routeur envoie souvent « traduis-le » ici
+            # (vu sur le site) : on rend la main, app.py renvoie la demande à
+            # l'agent qui a écrit la réponse précédente.
+            contexte["transfert"] = "Traduction demandée, mais aucun brouillon de lettre."
+            return "Demande transmise à un autre agent."
         contexte["traduction"] = True
         llm_trad = get_llm_traduction(get_llm())
         template, version = load_prompt(PROMPT_TRADUCTION_LETTRE)
@@ -386,8 +391,9 @@ def construire_outils(session, contexte, langue_reponse, message=""):
             revenus_exoneres: float = 0,
             commence_travail_avec_ris_ou_etudiant_piis: bool = False,
             etudiant_moins_25_ans: bool = False,
-            epargne: float = 0, revenus_partenaire: float = 0,
-            revenus_parents_ou_enfants_majeurs: list[float] = []) -> str:
+            epargne: float = 0, revenus_partenaire: float | None = None,
+            revenus_parents_ou_enfants_majeurs: list[float] = [],
+            langue_du_cadre: Literal["fr", "nl", "en"] | None = None) -> str:
         """Estime le montant du revenu d'intégration (RIS) avec les barèmes
         officiels. Tous les montants sont NETS et PAR MOIS, en euros, tels que
         la personne les a donnés (épargne : montant total). N'invente aucun
@@ -404,9 +410,21 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         les enfants, bourse d'études (non comptés, mais à signaler).
         commence_travail_avec_ris_ou_etudiant_piis : la personne reçoit déjà le
         RIS et commence à travailler, ou étudiant avec un projet (PIIS).
-        revenus_partenaire : 0 si le partenaire reçoit lui-même le RIS.
+        revenus_partenaire : OBLIGATOIRE si vit_avec = partenaire (0 s'il n'a
+        aucun revenu ou reçoit lui-même le RIS) ; ne jamais le deviner.
         revenus_parents_ou_enfants_majeurs : un montant par parent ou enfant
-        majeur qui vit sous le même toit."""
+        majeur qui vit sous le même toit.
+        langue_du_cadre : seulement si la personne demande l'estimation dans
+        une autre langue (« traduis-la en néerlandais ») ; sinon ne pas remplir."""
+        # Garde dans le code : sans les revenus du partenaire, le montant peut
+        # être faux de plusieurs centaines d'euros (vu sur le site : couple,
+        # 105,72 € calculés avec un partenaire supposé sans revenus, sans le
+        # dire, alors que le vrai montant peut être 0). La consigne du prompt
+        # ne suffisait pas : l'outil refuse de calculer.
+        if vit_avec == "partenaire" and revenus_partenaire is None:
+            return ("Calcul impossible : il manque les revenus nets par mois du "
+                    "partenaire. Pose la question (0 s'il n'a aucun revenu ou "
+                    "reçoit lui-même le revenu d'intégration).")
         if commence_travail_avec_ris_ou_etudiant_piis:
             exo = "etudiant" if etudiant_moins_25_ans else "generale"
         else:
@@ -415,7 +433,8 @@ def construire_outils(session, contexte, langue_reponse, message=""):
             r = estimer_ris(vit_avec, enfants_mineurs_a_charge, revenus_travail_de_la_personne,
                             allocations_de_la_personne, autres_revenus_de_la_personne,
                             revenus_exoneres, exo, epargne,
-                            revenus_partenaire, revenus_parents_ou_enfants_majeurs, langue=langue_reponse)
+                            revenus_partenaire or 0, revenus_parents_ou_enfants_majeurs,
+                            langue=langue_du_cadre or langue_reponse)
         except ValueError as e:
             return f"Calcul impossible : {e} Pose une question pour corriger."
         contexte["estimation"] = r          # affichée par le site dans un cadre (index.html)

@@ -145,3 +145,12 @@ def test_cadre_entierement_traduit():
 def test_trop_de_ressources_traduit():
     assert "geen leefloon" in estimer_ris(vit_avec="seul", allocations=1400, langue="nl")["detail"][-1]
     assert estimer_ris(vit_avec="seul", langue="fr")["baremes_du_texte"] == "1/9/2026"
+
+def test_partenaire_sans_revenu_toujours_affiche():
+    for langue, mot in (("fr", "aucun revenu"), ("nl", "geen inkomen"), ("en", "no income")):
+        d = estimer_ris(vit_avec="partenaire", enfants_mineurs_a_charge=4, revenus_travail=1768,
+                        langue=langue)["detail"]
+        assert any(mot in ligne for ligne in d), langue
+    # avec un revenu, la ligne habituelle (part au-dessus du seuil) suffit
+    d = estimer_ris(vit_avec="partenaire", revenus_partenaire=1500)["detail"]
+    assert not any("aucun revenu" in ligne for ligne in d)

@@ -101,6 +101,35 @@ def test_scenario_relais_entre_agents():
     assert r["trouve"]
 
 
+def test_relais_depuis_questions_va_a_situation_jamais_hors_sujet():
+    # « Ai-je droit au RIS ? » : le routeur dit « questions », l'agent questions
+    # rend la main (demande personnelle). Avant : le relais finissait sur le
+    # message « hors sujet ». Maintenant : l'agent situation prend le relais.
+    file_routeur.append(("questions", "aucune"))
+    file_agents.append(T.faux_llm(T.appel("rendre_la_main", raison="Demande personnelle")))
+    file_agents.append(T.faux_llm(AIMessage(content="Avec qui vivez-vous ?")))
+    r = envoyer("Ai-je droit au RIS ?", "questions")
+    assert r["transfert_depuis"] == "questions" and r["agent"] == "situation"
+    assert r["categorie"] != "hors_sujet"
+
+
+def test_traduire_sans_brouillon_revient_a_l_agent_precedent():
+    # Estimation (agent situation), puis « Peux-tu me le traduire en
+    # néerlandais ? » que le routeur envoie à l'agent lettre. Sans brouillon,
+    # l'agent lettre rend la main, et la demande revient à l'agent situation
+    # (avant : « Aucun brouillon n'a encore été rédigé »).
+    file_routeur.append(("situation", "aucune"))
+    file_agents.append(T.faux_llm(AIMessage(content="Voici votre estimation.")))
+    sid = envoyer("Je vis seul et je touche 900 euros", "situation")["session_id"]
+
+    file_routeur.append(("lettre", "aucune"))
+    file_agents.append(T.faux_llm(T.appel("traduire_brouillon")))
+    file_agents.append(T.faux_llm(AIMessage(content="Het kader staat hieronder.")))
+    r = envoyer("Peux-tu me le traduire en néerlandais stp ?", "situation", sid)
+    assert r["transfert_depuis"] == "lettre" and r["agent"] == "situation"
+    assert "brouillon" not in (r["reponse"] or "")
+
+
 def test_changement_de_menu_abandonne_la_tache():
     file_routeur.append(("lettre", "aucune"))
     file_agents.append(T.faux_llm(AIMessage(content="Quel est l'objet de la lettre ?")))
