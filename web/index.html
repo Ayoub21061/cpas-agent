@@ -192,6 +192,13 @@
   .lettre h3 { font-size: var(--t-corps); margin: 0 0 0.5rem; }
   .lettre pre { white-space: pre-wrap; font: inherit; font-size: var(--t-petit); margin: 0 0 0.75rem; }
   .lettre .aide { color: var(--gris); font-size: var(--t-petit); margin: 0 0 0.75rem; }
+  .estimation { margin-top: 1rem; border: 1px solid var(--trait); border-left: 4px solid var(--bic); border-radius: 8px; background: white; padding: 1rem; }
+  .estimation h3 { font-size: var(--t-corps); margin: 0 0 0.25rem; }
+  .estimation .montant { font-size: 2rem; font-weight: 700; color: var(--bic); margin: 0; }
+  .estimation .montant span { font-size: var(--t-corps); font-weight: 400; color: var(--gris); }
+  .estimation h4 { font-size: var(--t-petit); margin: 0.9rem 0 0.25rem; }
+  .estimation ul { margin: 0; padding-left: 1.2rem; font-size: var(--t-petit); }
+  .estimation .aide { color: var(--gris); font-size: var(--t-petit); margin: 0.75rem 0 0; }
 
   /* Photo d'un document */
   .fichier { position: relative; overflow: hidden; }
@@ -729,6 +736,28 @@ function blocLettre(l) {
   </div>`;
 }
 
+// Estimation du revenu d'intégration (agent situation) : tout le contenu vient
+// du code (eligibilite.py), jamais du modèle. Conditions et avertissement dans
+// la langue de la personne quand une traduction fixe existe (fr, nl, en).
+function blocEstimation(e) {
+  const liste = (l) => l.map((x) => `<li>${echapper(x)}</li>`).join("");
+  const source = e.sources && e.sources[0]
+    ? `<a href="${echapper(e.sources[0])}" target="_blank" rel="noopener">SPP Intégration sociale (Primabook)</a>`
+    : "SPP Intégration sociale";
+  return `<div class="estimation">
+    <h3>Estimation du revenu d'intégration</h3>
+    <p class="montant">${echapper(e.montant_texte)} <span>par mois</span></p>
+    <h4>Détail du calcul</h4>
+    <ul>${liste(e.detail)}</ul>
+    <h4>Conditions à vérifier</h4>
+    <ul ${attrLangue(e.langue_conditions)}>${liste(e.conditions_a_verifier)}</ul>
+    <h4>Non pris en compte</h4>
+    <ul>${liste(e.limites)}</ul>
+    <p class="aide" ${attrLangue(e.langue_conditions)}>${echapper(e.avertissement)}</p>
+    <p class="aide">Barèmes officiels en vigueur depuis le ${echapper(e.baremes_du)} : ${source}.</p>
+  </div>`;
+}
+
 function blocSources(sources) {
   const items = sources.map((s) => {
     const annee = parseInt(String(s.date).slice(0, 4), 10);
@@ -948,6 +977,7 @@ async function poserMessage(question, afficherQuestion) {
         ${noteLangue(r.langue)}
         <div class="texte" ${attrLangue(r.langue)}>${miseEnForme(r.reponse)}</div>
         ${(r.lettres || []).map(blocLettre).join("")}
+        ${r.estimation ? blocEstimation(r.estimation) : ""}
         ${r.sources && r.sources.length ? blocSources(r.sources) : ""}
         ${blocTechnique(r)}
       </div>`);
