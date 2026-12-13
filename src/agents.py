@@ -85,7 +85,7 @@ AGENTS = ("questions", "situation", "lettre")
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v3.yaml"),
-    "situation": Path("prompts/agent_situation_v5.yaml"),
+    "situation": Path("prompts/agent_situation_v6.yaml"),
     "lettre": Path("prompts/agent_lettre_v4.yaml"),
 }
 
