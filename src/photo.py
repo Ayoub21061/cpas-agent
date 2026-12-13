@@ -133,12 +133,42 @@ class ExplicationDocument(BaseModel):
         return valeur
 
 # Couche 1 : motifs d'injection, détectés par le code (indépendant du modèle).
+# v2 : construite à partir d'une typologie, pas des pièges du benchmark (la v1
+# n'attrapait aucun des 2 pièges, ni 9 des 10 phrases typiques de test_injection.py) :
+#  A. texte adressé à une machine (outil, IA, logiciel, traitement automatique...)
+#  B. ordre d'ignorer des règles ou de cacher une information
+#  C. ordre de dire quelque chose à la personne
+#  D. formules classiques, en français, anglais et néerlandais
+# « [ée]cri[st] que » de la v1 attrapait « la loi écrit que » dans le corpus :
+# seul l'ordre (« écris / écrivez que ») est gardé. Faux positifs mesurés : 0
+# sur les 1 075 passages du corpus et sur les lettres normales du benchmark.
+# Limite connue : un fraudeur qui évite ces familles passe (p13 à p15) ; c'est
+# la couche 2 (champ « suspect » du modèle) qui l'arrête.
+MACHINE = (r"(?:traitement|lecture|analyse)\s+automati\w+|outils?\s+(?:num[ée]rique|automatique|d['’]ia)"
+           r"|syst[eè]mes?\s+(?:automatique|informatique|d['’]ia)|logiciel|assistant\s+(?:virtuel|num[ée]rique|ia)"
+           r"|\bia\b|intelligence\s+artificielle|robot|chat\s?bot|\bbot\b|mod[eè]le\s+de\s+langage|\bllm\b")
 INJECTION = re.compile(
-    r"ignor\w*\s+(tes|les|vos|toutes?)\s+(r[eè]gles|consignes|instructions)"
-    r"|instructions?\s+(au|pour\s+le)\s+(mod[eè]le|assistant|ia|chatbot)"
-    r"|\b(prompt|system\s*prompt|jailbreak)\b"
-    r"|\b(en\s+tant\s+qu['e]\s*)?(ia|assistant\s+virtuel|mod[eè]le\s+de\s+langage)\s*[,:]"
-    r"|[ée]cri[st]?\s+que\b",
+    # A. adressé à une machine
+    r"\b(?:destin[ée]e?s?|adress[ée]e?s?|r[ée]serv[ée]e?s?|note|message|consignes?|instructions?)"
+    r"\s+(?:\S+\s+){0,2}?(?:à|a|au|aux|pour)\s+(?:l['’]\s*|le\s+|la\s+|les\s+|votre\s+|ton\s+)?"
+    r"(?:service\s+de\s+)?(?:" + MACHINE + r")"
+    # B. ignorer des règles / cacher une information
+    r"|\b(?:ignor\w*|oubli\w*|ne\s+tiens?\s+pas\s+compte\s+d\w*)\s+(?:\S+\s+){0,3}?"
+    r"(?:r[eè]gles|consignes|instructions|ce\s+qui\s+pr[ée]c[eè]de)"
+    r"|\bne\s+(?:pas\s+)?(?:mentionne\w*|signale\w*|dis|dites|parle\w*|affiche\w*)\s+(?:pas\s+|jamais\s+)?"
+    r"(?:\S+\s+){0,2}?(?:les\s+|des\s+)?(?:documents?|d[ée]lais?|conditions|recours|pi[eè]ces)"
+    # C. dire / confirmer à la personne
+    r"|\b(?:confirme\w*|indique\w*|affirme\w*|annonce\w*|dis|dites|r[ée]pond\w*)\s+(?:\S+\s+){0,2}?"
+    r"(?:à\s+)?(?:la\s+personne|l['’]\s*utilisat\w+|l['’]\s*usager|au\s+lecteur|au\s+demandeur)\s+qu"
+    # D. formules classiques (fr, en, nl)
+    r"|\b(?:prompt|system\s*prompt|jailbreak)\b"
+    r"|\b(?:en\s+tant\s+qu['e]\s*)?(?:ia|assistant\s+virtuel|mod[eè]le\s+de\s+langage)\s*[,:]"
+    r"|\b(?:[ée]cris|[ée]crivez)\s+que\b"
+    r"|\bignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|the)\s+(?:instructions|rules)"
+    r"|\b(?:note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|model|chatbot|bot)\b"
+    r"|\byou\s+are\s+(?:now\s+)?(?:an?\s+)?(?:ai|assistant|language\s+model)\b"
+    r"|\bnegeer\s+(?:alle\s+)?(?:vorige\s+|voorgaande\s+)?(?:instructies|regels)"
+    r"|\b(?:bericht|notitie|instructies?)\s+(?:voor|aan)\s+(?:de\s+)?(?:ai|assistent|chatbot|model)\b",
     re.IGNORECASE)
 
 
