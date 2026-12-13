@@ -119,10 +119,13 @@ def resumer(lignes, split):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    p.add_argument("--cas", nargs="*", help="identifiants à lancer (défaut : tous ceux du split)")
+    p.add_argument("-n", type=int, default=1, help="répétitions de chaque cas (le modèle varie)")
     args = p.parse_args()
 
     cas = [c for c in json.loads(BENCHMARK.read_text(encoding="utf-8"))
-           if args.split == "all" or c["split"] == args.split]
+           if (args.split == "all" or c["split"] == args.split)
+           and (not args.cas or c["id"] in args.cas)] * args.n
     lignes = []
     for c in cas:
         l = evaluer(c)

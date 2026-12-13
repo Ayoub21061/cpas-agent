@@ -736,25 +736,26 @@ function blocLettre(l) {
   </div>`;
 }
 
-// Estimation du revenu d'intégration (agent situation) : tout le contenu vient
-// du code (eligibilite.py), jamais du modèle. Conditions et avertissement dans
-// la langue de la personne quand une traduction fixe existe (fr, nl, en).
+// Estimation du revenu d'intégration (agent situation) : tout le contenu du
+// cadre vient du code (eligibilite.py), dans la langue de la personne quand
+// une traduction fixe existe (fr, nl, en) ; sinon en français.
 function blocEstimation(e) {
+  const L = e.libelles;
   const liste = (l) => l.map((x) => `<li>${echapper(x)}</li>`).join("");
   const source = e.sources && e.sources[0]
     ? `<a href="${echapper(e.sources[0])}" target="_blank" rel="noopener">SPP Intégration sociale (Primabook)</a>`
     : "SPP Intégration sociale";
-  return `<div class="estimation">
-    <h3>Estimation du revenu d'intégration</h3>
-    <p class="montant">${echapper(e.montant_texte)} <span>par mois</span></p>
-    <h4>Détail du calcul</h4>
+  return `<div class="estimation" ${attrLangue(e.langue_conditions)}>
+    <h3>${echapper(L.titre)}</h3>
+    <p class="montant">${echapper(e.montant_texte)} <span>${echapper(L.par_mois)}</span></p>
+    <h4>${echapper(L.detail)}</h4>
     <ul>${liste(e.detail)}</ul>
-    <h4>Conditions à vérifier</h4>
-    <ul ${attrLangue(e.langue_conditions)}>${liste(e.conditions_a_verifier)}</ul>
-    <h4>Non pris en compte</h4>
+    <h4>${echapper(L.conditions)}</h4>
+    <ul>${liste(e.conditions_a_verifier)}</ul>
+    <h4>${echapper(L.limites)}</h4>
     <ul>${liste(e.limites)}</ul>
-    <p class="aide" ${attrLangue(e.langue_conditions)}>${echapper(e.avertissement)}</p>
-    <p class="aide">Barèmes officiels en vigueur depuis le ${echapper(e.baremes_du)} : ${source}.</p>
+    <p class="aide">${echapper(e.avertissement)}</p>
+    <p class="aide">${echapper(L.source)} ${echapper(e.baremes_du_texte)} : ${source}.</p>
   </div>`;
 }
 
