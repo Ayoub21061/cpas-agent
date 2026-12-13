@@ -30,6 +30,7 @@ from langue import detecter_langue
 import re 
 
 from generate import generate
+import search                     # pour choisir le mode de recherche (--recherche)
 from metadata import load_sources
 
 BENCHMARK = Path("data/benchmark.json")
@@ -99,6 +100,8 @@ def evaluer_cas(cas, k, memoire=True):
         "extraits": r["extraits"],
         "usage": r["usage"],
         "type": cas.get("type"),
+        # Thème de la question (benchmark principal) : ris, dettes, logement...
+        "theme": cas.get("categorie"),
     }
 
     ligne["question_recherche"] = r.get("question_recherche")
@@ -169,9 +172,14 @@ if __name__ == "__main__":
     parser.add_argument("-k", type=int, default=6, help="nombre d'extraits récupérés")
     parser.add_argument("--benchmark", type=Path, default=BENCHMARK,
                         help="fichier de questions (par défaut data/benchmark.json)")
+    parser.add_argument("--recherche", choices=["hybride", "vecteur"], default=None,
+                        help="recherche hybride (sens + mots-clés) ou par le sens seul (ablation)")
     parser.add_argument("--sans-memoire", action="store_true",
                     help="ignore l'historique des cas (ablation de la mémoire)")
     args = parser.parse_args()
+
+    if args.recherche:
+        search.MODE_RECHERCHE = args.recherche     # lu par search() à chaque appel
 
     with open(args.benchmark, encoding="utf-8") as f:
         cas = json.load(f)
@@ -221,12 +229,22 @@ if __name__ == "__main__":
             r = resumer([l for l in lignes if l.get("type") == t])
             resume["par_type"][t] = {c: r[c] for c in ("hit_at_k", "exactitude_decision",
                                                     "fausses_reponses", "refus_a_tort")}
+    # Résumé par thème, si les questions ont un champ "categorie" (benchmark
+    # principal) : montre où le système est faible (ex. dettes, compétence).
+    themes = [l["theme"] for l in lignes if l.get("theme")]
+    if themes:
+        resume["par_categorie"] = {}
+        for t in sorted(dict.fromkeys(themes)):
+            r = resumer([l for l in lignes if l.get("theme") == t])
+            resume["par_categorie"][t] = {c: r[c] for c in ("nb_questions", "hit_at_k",
+                                                         "exactitude_decision", "couverture_faits")}
     resume["memoire"] = not args.sans_memoire
+    resume["recherche"] = search.MODE_RECHERCHE
 
     print("\n--- Résumé ---")
     for cle, val in resume.items():
-        if cle == "par_langue":
-            print("par langue :")
+        if cle in ("par_langue", "par_type", "par_categorie"):
+            print(cle.replace("_", " ") + " :")
             for code, m in val.items():
                 print(f"  {code}  " + "  ".join(f"{c}={v}" for c, v in m.items()))
         else:
@@ -237,6 +255,8 @@ if __name__ == "__main__":
     suffixe = "" if args.benchmark.name == BENCHMARK.name else f"_{args.benchmark.stem}"
     if args.sans_memoire:
         suffixe += "_sans_memoire"
+    if search.MODE_RECHERCHE != "hybride":
+        suffixe += f"_{search.MODE_RECHERCHE}"
     nom = f"{datetime.now():%Y%m%d-%H%M}_{resume['modele']}{suffixe}_{args.split}_k{args.k}"
     with open(RESULTS / f"{nom}.jsonl", "w", encoding="utf-8") as f:
         for l in lignes:

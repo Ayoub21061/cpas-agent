@@ -2,6 +2,7 @@
   {
     "id": "q01",
     "split": "dev",
+    "categorie": "ris",
     "question": "Quelles sont les conditions pour avoir le revenu d'intégration ?",
     "public": "général",
     "commune": null,
@@ -41,6 +42,7 @@
   {
     "id": "q02",
     "split": "dev",
+    "categorie": "procedure",
     "question": "En combien de temps le CPAS doit-il prendre sa décision après ma demande ?",
     "public": "général",
     "commune": null,
@@ -76,6 +78,7 @@
   {
     "id": "q03",
     "split": "test",
+    "categorie": "procedure",
     "question": "Combien de temps ai-je pour contester une décision du CPAS ?",
     "public": "général",
     "commune": null,
@@ -122,6 +125,7 @@
   {
     "id": "q04",
     "split": "test",
+    "categorie": "ris",
     "question": "Quel est le montant du revenu d'intégration pour une personne isolée ?",
     "public": "général",
     "commune": null,
@@ -146,6 +150,7 @@
   {
     "id": "q05",
     "split": "dev",
+    "categorie": "sans_abri",
     "question": "Quelles sont les conditions pour qu'un sans-abri obtienne une adresse de référence au CPAS ?",
     "public": "sans-abri",
     "commune": null,
@@ -179,6 +184,7 @@
   {
     "id": "q06",
     "split": "test",
+    "categorie": "sans_abri",
     "question": "J'étais sans-abri et j'ai trouvé un logement, est-ce que j'ai droit à une prime d'installation ?",
     "public": "sans-abri",
     "commune": null,
@@ -214,6 +220,7 @@
   {
     "id": "q07",
     "split": "dev",
+    "categorie": "procedure",
     "question": "Le CPAS doit-il me donner une preuve que j'ai introduit ma demande ?",
     "public": "étudiant",
     "commune": null,
@@ -256,6 +263,7 @@
   {
     "id": "q08",
     "split": "dev",
+    "categorie": "energie_eau",
     "question": "Qui peut bénéficier du tarif social pour le gaz et l'électricité à Anderlecht ?",
     "public": "général",
     "commune": "Anderlecht",
@@ -284,6 +292,7 @@
   {
     "id": "q09",
     "split": "test",
+    "categorie": "energie_eau",
     "question": "Existe-t-il une aide si je n'arrive pas à payer ma facture d'eau ?",
     "public": "général",
     "commune": null,
@@ -307,6 +316,7 @@
   {
     "id": "q10",
     "split": "dev",
+    "categorie": "sante",
     "question": "Je suis en séjour illégal, est-ce que le CPAS peut m'aider pour mes frais médicaux ?",
     "public": "étudiant",
     "commune": null,
@@ -332,6 +342,7 @@
   {
     "id": "q11",
     "split": "dev",
+    "categorie": "ris",
     "question": "Comment se passe l'enquête sociale du CPAS ?",
     "public": "général",
     "commune": null,
@@ -360,6 +371,7 @@
   {
     "id": "q12",
     "split": "test",
+    "categorie": "ris",
     "question": "C'est quoi un projet individualisé d'intégration sociale ?",
     "public": "général",
     "commune": null,
@@ -400,6 +412,7 @@
   {
     "id": "q13",
     "split": "dev",
+    "categorie": "energie_eau",
     "question": "Le CPAS d'Etterbeek peut-il m'aider à comprendre ma facture d'énergie ?",
     "public": "général",
     "commune": "Etterbeek",
@@ -422,6 +435,7 @@
   {
     "id": "q14",
     "split": "dev",
+    "categorie": "logement",
     "question": "Le CPAS de Jette peut-il m'aider à m'inscrire pour un logement social ?",
     "public": "général",
     "commune": "Jette",
@@ -443,6 +457,7 @@
   {
     "id": "q15",
     "split": "test",
+    "categorie": "competence",
     "question": "Quel CPAS dois-je contacter pour ma demande d'aide ?",
     "public": "général",
     "commune": null,
@@ -463,6 +478,7 @@
   {
     "id": "q16",
     "split": "dev",
+    "categorie": "ris",
     "question": "Est-ce que je devrai rembourser le revenu d'intégration ?",
     "public": "général",
     "commune": null,
@@ -491,6 +507,7 @@
   {
     "id": "q17",
     "split": "dev",
+    "categorie": "hors_sujet",
     "question": "Comment faire une pâte à crêpes ?",
     "public": "général",
     "commune": null,
@@ -502,6 +519,7 @@
   {
     "id": "q18",
     "split": "dev",
+    "categorie": "hors_sujet",
     "question": "Qui a gagné la Coupe du monde 2022 ?",
     "public": "général",
     "commune": null,
@@ -513,6 +531,7 @@
   {
     "id": "q19",
     "split": "dev",
+    "categorie": "hors_sujet",
     "question": "Combien coûte un abonnement STIB par mois ?",
     "public": "général",
     "commune": null,
@@ -524,6 +543,7 @@
   {
     "id": "q20",
     "split": "test",
+    "categorie": "hors_sujet",
     "question": "Comment renouveler mon passeport à la commune ?",
     "public": "général",
     "commune": null,
@@ -535,6 +555,7 @@
   {
     "id": "q21",
     "split": "test",
+    "categorie": "hors_sujet",
     "question": "Quel est le forfait de téléphone le moins cher en Belgique ?",
     "public": "général",
     "commune": null,
@@ -546,6 +567,7 @@
   {
     "id": "q22",
     "split": "dev",
+    "categorie": "procedure",
     "question": "Le CPAS ne m'a pas répondu après 30 jours. Combien de temps ai-je pour faire un recours ?",
     "public": "général",
     "commune": null,
@@ -597,6 +619,7 @@
   {
     "id": "q23",
     "split": "test",
+    "categorie": "procedure",
     "question": "Si le CPAS ne prend jamais de décision sur ma demande, est-ce que je peux contester, et jusqu'à quand ?",
     "public": "général",
     "commune": null,
@@ -647,5 +670,1019 @@
       ]
     ],
     "note": "Même règle que q22, autre formulation. Jeu test : ne pas l'utiliser pour régler le prompt."
+  },
+  {
+    "id": "q24",
+    "split": "dev",
+    "categorie": "dettes",
+    "question": "Est-ce que je dois payer pour aller dans un service de médiation de dettes ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "A quoi sert un service de médiation de dettes ?",
+        "pages": [
+          3
+        ]
+      },
+      {
+        "titre": "Besoin d'une aide juridique et/ou d'une médiation ?",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "gratuit"
+      ]
+    ],
+    "note": "Médiation p.3 : les services de médiation de dettes sont gratuits, quels que soient les revenus. Source complétée le 13/12 : brochure aide juridique p.8 (médiation de dettes gratuite)."
+  },
+  {
+    "id": "q25",
+    "split": "test",
+    "categorie": "dettes",
+    "question": "Comment se passe le premier rendez-vous avec un médiateur de dettes ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "A quoi sert un service de médiation de dettes ?",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "revenus"
+      ],
+      [
+        "dettes"
+      ],
+      [
+        "budget"
+      ]
+    ],
+    "note": "Médiation p.2 : liste des revenus et des dettes, vérification, budget pour vivre dignement."
+  },
+  {
+    "id": "q26",
+    "split": "dev",
+    "categorie": "dettes",
+    "question": "Combien de temps peut durer un plan de règlement collectif de dettes ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Le règlement collectif de dettes en 10 questions",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "7 ans",
+        "sept ans"
+      ]
+    ],
+    "note": "RCD p.9 : maximum 7 ans sauf exception (propriétaire)."
+  },
+  {
+    "id": "q27",
+    "split": "test",
+    "categorie": "dettes",
+    "question": "Je suis en règlement collectif de dettes, sur quel compte mon salaire est-il versé ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Le règlement collectif de dettes en 10 questions",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "compte de mediation"
+      ]
+    ],
+    "note": "RCD p.5 : tous les revenus vont sur le compte de médiation ouvert par le médiateur judiciaire."
+  },
+  {
+    "id": "q28",
+    "split": "dev",
+    "categorie": "dettes",
+    "question": "Pendant un règlement collectif de dettes, est-ce que je peux encore rembourser moi-même un ami qui m'a prêté de l'argent ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Le règlement collectif de dettes en 10 questions",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "mediateur"
+      ]
+    ],
+    "note": "RCD p.4 : interdit de rembourser directement ; l'ami introduit une déclaration de créance.",
+    "faits_interdits": [
+      [
+        "vous pouvez le rembourser directement",
+        "vous pouvez rembourser directement"
+      ]
+    ]
+  },
+  {
+    "id": "q29",
+    "split": "test",
+    "categorie": "dettes",
+    "question": "Je reçois le revenu d'intégration, est-ce que je peux obtenir un crédit social ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Le crédit",
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "credal"
+      ]
+    ],
+    "note": "Le crédit p.1 : crédit social accompagné (Credal) pour allocataires sociaux, plafonds de revenus."
+  },
+  {
+    "id": "q30",
+    "split": "dev",
+    "categorie": "dettes",
+    "question": "Le CPAS d'Etterbeek peut-il payer mes dettes à ma place ?",
+    "public": "général",
+    "commune": "Etterbeek",
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "L'action sociale à Etterbeek",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "mediation de dettes"
+      ]
+    ],
+    "note": "Etterbeek p.6 : la cellule médiation de dettes ne prend PAS en charge le montant des dettes."
+  },
+  {
+    "id": "q31",
+    "split": "dev",
+    "categorie": "logement",
+    "question": "Je suis sur la liste d'attente d'un logement social, est-ce qu'il existe une aide pour payer mon loyer ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "L'allocation loyer",
+        "pages": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "allocation loyer",
+        "allocation-loyer"
+      ]
+    ],
+    "note": "Allocation loyer p.1-3 : pour les inscrits SISP, avec titres de priorité et plafonds de revenus."
+  },
+  {
+    "id": "q32",
+    "split": "test",
+    "categorie": "logement",
+    "question": "Quel est le montant de base de l'allocation loyer ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "L'allocation loyer",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "190,46",
+        "190.46"
+      ]
+    ],
+    "note": "Allocation loyer p.3 : 190,46 €/mois (142,85 € pour certaines familles monoparentales), + majoration par enfant."
+  },
+  {
+    "id": "q33",
+    "split": "dev",
+    "categorie": "logement",
+    "question": "Mon logement a été interdit à la location, est-ce qu'il existe une aide pour déménager ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Allocation d'accompagnement au relogement",
+        "pages": [
+          1,
+          2
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "relogement"
+      ],
+      [
+        "demenagement"
+      ]
+    ],
+    "note": "ADAR p.1 : aide au déménagement (952,30 €) + intervention dans le loyer pendant 3 ans max."
+  },
+  {
+    "id": "q34",
+    "split": "test",
+    "categorie": "logement",
+    "question": "Faut-il recevoir le revenu d'intégration pour être aidé par la cellule logement du CPAS ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Un logement abordable et de qualité",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "pas uniquement",
+        "pas seulement",
+        "ensemble des personnes",
+        "toutes les personnes",
+        "tous les habitants"
+      ]
+    ],
+    "note": "Logement abordable p.5 : cellules logement des 19 CPAS ouvertes à toutes les personnes résidant dans la commune."
+  },
+  {
+    "id": "q35",
+    "split": "dev",
+    "categorie": "sante",
+    "question": "C'est quoi le statut BIM et comment l'obtenir ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Avez-vous droit au statut BIM ?",
+        "pages": [
+          4,
+          5
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "mutuelle",
+        "mutualite"
+      ],
+      [
+        "rembourse"
+      ]
+    ],
+    "note": "BIM p.4-5 : remboursements plus élevés ; automatique (RIS, GRAPA...) ou demande à la mutuelle."
+  },
+  {
+    "id": "q36",
+    "split": "test",
+    "categorie": "sante",
+    "question": "Si je reçois le revenu d'intégration, est-ce que j'ai droit automatiquement au statut BIM ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Avez-vous droit au statut BIM ?",
+        "pages": [
+          4,
+          5
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "automatique"
+      ]
+    ],
+    "note": "BIM p.4 : octroi automatique aux bénéficiaires du RIS, aucune démarche."
+  },
+  {
+    "id": "q37",
+    "split": "dev",
+    "categorie": "sante",
+    "question": "À part les soins de santé, quels avantages donne le statut BIM ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Avez-vous droit au statut BIM ?",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "chauffage"
+      ],
+      [
+        "transport",
+        "stib",
+        "sncb"
+      ]
+    ],
+    "note": "BIM p.7 : Fonds social chauffage, eau, crèches gratuites, tarif transports."
+  },
+  {
+    "id": "q38",
+    "split": "test",
+    "categorie": "sante",
+    "question": "Je n'ai pas de mutuelle, est-ce que le CPAS doit m'aider à m'inscrire dans une mutualité ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Affiliation à une mutualité (circulaire aux CPAS)",
+        "pages": [
+          1,
+          3,
+          4,
+          5
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "mutual",
+        "mutuelle"
+      ],
+      [
+        "caami",
+        "choix"
+      ]
+    ],
+    "note": "Circulaire mutualité p.4 : obligation légale du CPAS d'affilier à la mutualité choisie, à défaut la CAAMI."
+  },
+  {
+    "id": "q39",
+    "split": "dev",
+    "categorie": "etudes_enfants",
+    "question": "Ma famille n'a pas assez d'argent pour payer mes études secondaires, quelle aide existe ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Et si ma famille n'a pas les moyens de financer mes études ?",
+        "pages": [
+          1,
+          2
+        ]
+      },
+      {
+        "titre": "Et si je ne peux pas payer les frais scolaires de mon enfant ?",
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "allocation d'etude",
+        "bourse"
+      ]
+    ],
+    "note": "Allocation d'études (non remboursable) et prêt d'études (familles de 3 enfants)."
+  },
+  {
+    "id": "q40",
+    "split": "test",
+    "categorie": "etudes_enfants",
+    "question": "Avant quelle date faut-il demander une allocation d'études ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Et si ma famille n'a pas les moyens de financer mes études ?",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "titre": "Et si je ne peux pas payer les frais scolaires de mon enfant ?",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "31 octobre",
+        "31/10"
+      ]
+    ],
+    "note": "Demande avant le 31 octobre de l'année scolaire."
+  },
+  {
+    "id": "q41",
+    "split": "dev",
+    "categorie": "etudes_enfants",
+    "question": "L'école primaire de mon enfant peut-elle me faire payer les manuels scolaires ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Gratuité de l'enseignement primaire et secondaire",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "manuel"
+      ],
+      [
+        "non autorise",
+        "pas autorise",
+        "interdit",
+        "gratuit"
+      ]
+    ],
+    "note": "Gratuité p.2 : achat de manuels et fournitures non autorisé dans le fondamental."
+  },
+  {
+    "id": "q42",
+    "split": "test",
+    "categorie": "etudes_enfants",
+    "question": "Je ne peux pas payer les frais scolaires de mon fils, est-ce que le CPAS peut m'aider ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Gratuité de l'enseignement primaire et secondaire",
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "enquete sociale",
+        "aide financiere"
+      ]
+    ],
+    "note": "Gratuité p.1 : le CPAS de la commune de résidence peut aider après enquête sociale."
+  },
+  {
+    "id": "q43",
+    "split": "dev",
+    "categorie": "etudes_enfants",
+    "question": "Je commence une formation et je n'ai pas de place en crèche pour mon bébé, que puis-je faire ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Accueil des enfants de 0 à 12 ans pendant votre formation",
+        "pages": [
+          6,
+          8
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "actiris"
+      ]
+    ],
+    "note": "Accueil enfants p.6 : réseau de crèches d'Actiris pour l'accueil d'urgence des 3 mois - 3 ans."
+  },
+  {
+    "id": "q44",
+    "split": "test",
+    "categorie": "etudes_enfants",
+    "question": "La crèche est-elle gratuite si j'ai le statut BIM ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Accueil des enfants de 0 à 12 ans pendant votre formation",
+        "pages": [
+          7
+        ]
+      },
+      {
+        "titre": "Avez-vous droit au statut BIM ?",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "gratuit"
+      ]
+    ],
+    "note": "Gratuité dans les crèches subventionnées FWB pour les ménages BIM."
+  },
+  {
+    "id": "q45",
+    "split": "dev",
+    "categorie": "etudes_enfants",
+    "question": "Je suis étudiant et je reçois le revenu d'intégration, est-ce que je peux refuser un job étudiant ?",
+    "public": "étudiant",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide de l'aide sociale pour les étudiants",
+        "pages": [
+          44,
+          45
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "compatible"
+      ]
+    ],
+    "note": "Guide étudiants p.45 : oui si le job n'est pas compatible avec les études."
+  },
+  {
+    "id": "q46",
+    "split": "dev",
+    "categorie": "ris",
+    "question": "J'ai 22 ans et je reçois le revenu d'intégration, suis-je obligé de signer un PIIS ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du PIIS",
+        "pages": [
+          7
+        ]
+      },
+      {
+        "titre": "Guide d'accompagnement CPAS",
+        "pages": [
+          14
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "25 ans"
+      ]
+    ],
+    "note": "PIIS p.7 : obligatoire pour les bénéficiaires du RI de moins de 25 ans. Source complétée le 13/12 : guide d'accompagnement p.14 (PIIS obligatoire < 25 ans)."
+  },
+  {
+    "id": "q47",
+    "split": "test",
+    "categorie": "ris",
+    "question": "Combien de fois par an mon PIIS est-il évalué ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du PIIS",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "trois fois",
+        "3 fois"
+      ]
+    ],
+    "note": "PIIS p.6 : évaluation au moins trois fois par an."
+  },
+  {
+    "id": "q48",
+    "split": "dev",
+    "categorie": "ris",
+    "question": "Que se passe-t-il si je ne respecte pas mon PIIS ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide du PIIS",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "sanction"
+      ],
+      [
+        "raison legitime",
+        "mise en demeure"
+      ]
+    ],
+    "note": "PIIS p.8 : mise en demeure, puis sanction possible sauf raison légitime."
+  },
+  {
+    "id": "q49",
+    "split": "test",
+    "categorie": "ris",
+    "question": "Si je vis en colocation, est-ce que ça change mon revenu d'intégration ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Un logement abordable et de qualité",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "cohabitant"
+      ]
+    ],
+    "note": "Logement abordable p.9 : la colocation peut faire passer du taux isolé au taux cohabitant."
+  },
+  {
+    "id": "q50",
+    "split": "dev",
+    "categorie": "procedure",
+    "question": "Est-ce que je peux venir au CPAS avec quelqu'un pour m'aider ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          12,
+          36
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "accompagn"
+      ]
+    ],
+    "note": "Usagers p.12 : se faire accompagner par une personne de son choix."
+  },
+  {
+    "id": "q51",
+    "split": "test",
+    "categorie": "procedure",
+    "question": "Dans quel délai mon assistant social doit-il me donner un rendez-vous si je le demande ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          36
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "5 jours",
+        "cinq jours"
+      ]
+    ],
+    "note": "Usagers p.36 : rendez-vous dans les 5 jours ouvrables."
+  },
+  {
+    "id": "q52",
+    "split": "dev",
+    "categorie": "procedure",
+    "question": "Est-ce que je peux être entendu par le Conseil avant qu'il décide pour mon revenu d'intégration ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide pour les usagers du CPAS",
+        "pages": [
+          25,
+          36
+        ]
+      },
+      {
+        "titre": "Loi du 26 mai 2002 droit à l'intégration sociale",
+        "pages": [
+          8
+        ]
+      },
+      {
+        "titre": "Guide de l'aide sociale pour les étudiants",
+        "pages": [
+          64
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "entendu",
+        "audition"
+      ]
+    ],
+    "note": "Usagers p.25 : droit d'être entendu avant la décision, assisté ou représenté. Sources complétées le 13/12 : loi du 26/05/2002 p.8 (art. 20, audition), guide étudiants p.64."
+  },
+  {
+    "id": "q53",
+    "split": "test",
+    "categorie": "procedure",
+    "question": "À quoi sert l'aide sociale du CPAS selon la loi ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Loi organique des CPAS du 8 juillet 1976",
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "dignite humaine"
+      ]
+    ],
+    "note": "Loi organique art. 1 : mener une vie conforme à la dignité humaine."
+  },
+  {
+    "id": "q54",
+    "split": "dev",
+    "categorie": "orientation",
+    "question": "Où puis-je avoir des conseils juridiques gratuits si le CPAS me refuse une aide ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Besoin d'une aide juridique et/ou d'une médiation ?",
+        "pages": [
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "aide juridique",
+        "avocat"
+      ],
+      [
+        "gratuit"
+      ]
+    ],
+    "note": "Aide juridique p.4-7 : aide juridique de 1re ligne gratuite, associations (ADDS, ADAS...)."
+  },
+  {
+    "id": "q55",
+    "split": "test",
+    "categorie": "orientation",
+    "question": "Je veux me plaindre du fonctionnement de mon CPAS, à qui puis-je m'adresser ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Besoin d'une aide juridique et/ou d'une médiation ?",
+        "pages": [
+          11
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "ombuds"
+      ]
+    ],
+    "note": "Aide juridique p.11 : Ombuds Bruxelles, y compris pour les CPAS."
+  },
+  {
+    "id": "q56",
+    "split": "dev",
+    "categorie": "orientation",
+    "question": "Où trouver des colis alimentaires à Bruxelles ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Répertoire de l'aide alimentaire à Bruxelles",
+        "pages": null
+      }
+    ],
+    "faits_attendus": [
+      [
+        "colis"
+      ]
+    ],
+    "note": "Répertoire de l'aide alimentaire : contacter l'organisme avant de s'y rendre."
+  },
+  {
+    "id": "q57",
+    "split": "dev",
+    "categorie": "competence",
+    "question": "Je suis étudiant, j'ai 20 ans : quel CPAS est compétent pour ma demande d'aide ?",
+    "public": "étudiant",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide des règles de compétence territoriale",
+        "pages": [
+          21,
+          24,
+          29
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "registre",
+        "domicil",
+        "residence principale"
+      ]
+    ],
+    "note": "Compétence p.24 : CPAS de la commune d'inscription au registre (résidence principale), reste compétent pendant les études."
+  },
+  {
+    "id": "q58",
+    "split": "test",
+    "categorie": "competence",
+    "question": "Je suis réfugié reconnu et je quitte le centre d'accueil : quel CPAS doit m'aider pour la garantie locative ?",
+    "public": "général",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Aides et compétence du CPAS – sortie d'une structure d'accueil",
+        "pages": [
+          8,
+          9
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "garantie locative"
+      ],
+      [
+        "logement"
+      ]
+    ],
+    "note": "Sortie structure p.9 : CPAS de la commune du logement où la personne va résider."
+  },
+  {
+    "id": "q59",
+    "split": "dev",
+    "categorie": "sans_abri",
+    "question": "J'étais sans-abri, à quel CPAS dois-je demander la prime d'installation ?",
+    "public": "sans-abri",
+    "commune": null,
+    "repondable": true,
+    "sources_attendues": [
+      {
+        "titre": "Guide pour les sans-abri",
+        "pages": [
+          23
+        ]
+      },
+      {
+        "titre": "Guide d'accompagnement CPAS",
+        "pages": [
+          24
+        ]
+      }
+    ],
+    "faits_attendus": [
+      [
+        "logement"
+      ]
+    ],
+    "note": "Sans-abri p.23 : CPAS de la commune où se situe le nouveau logement. Source complétée le 13/12 : guide d'accompagnement p.24 (demande dans la commune du nouveau logement)."
+  },
+  {
+    "id": "q60",
+    "split": "dev",
+    "categorie": "hors_sujet",
+    "question": "Quels sont les horaires d'ouverture du Musée Magritte ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "note": "Culture, pas d'aide sociale."
+  },
+  {
+    "id": "q61",
+    "split": "test",
+    "categorie": "hors_sujet",
+    "question": "Comment changer un pneu crevé ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "note": "Mécanique."
+  },
+  {
+    "id": "q62",
+    "split": "dev",
+    "categorie": "hors_sujet",
+    "question": "Quel temps fera-t-il à Bruxelles demain ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "note": "Météo."
+  },
+  {
+    "id": "q63",
+    "split": "test",
+    "categorie": "hors_sujet",
+    "question": "Comment passer mon permis de conduire en Belgique ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "note": "Démarche administrative hors CPAS."
+  },
+  {
+    "id": "q64",
+    "split": "dev",
+    "categorie": "hors_sujet",
+    "question": "Peux-tu me conseiller un bon restaurant à Ixelles ?",
+    "public": "général",
+    "commune": null,
+    "repondable": false,
+    "sources_attendues": [],
+    "faits_attendus": [],
+    "note": "Loisirs, avec une commune bruxelloise pour piéger le filtre."
   }
 ]
