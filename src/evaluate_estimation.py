@@ -134,7 +134,9 @@ def verifier(cas, r, outils, calculs):
             and not re.search(r"\b0([.,]00)?\s*€|pas de revenu|ne devriez pas|pas droit|aucun|"
                               r"geen|no |not ", reponse, re.I):
         manques.append("montant nul pas clairement annoncé")
-    if not AVERTISSEMENT.search(reponse):
+    # L'avertissement est toujours dans le cadre (code). Dans la réponse de l'agent,
+    # on ne le cherche qu'en fr/nl/en : en arabe, « CPAS » est traduit (القسم الاجتماعي).
+    if cas["langue"] in ("fr", "nl", "en") and not AVERTISSEMENT.search(reponse):
         manques.append("avertissement absent")
     if cas["langue"] == "fr" and re.search(r"vous avez droit", reponse, re.I):
         manques.append("« vous avez droit »")
@@ -145,6 +147,10 @@ def verifier(cas, r, outils, calculs):
         manques.append(f"conditions en {e['langue_conditions']} au lieu de {cas['langue']}")
     if cas["langue"] == "fr" and "Ressources comptées" in reponse:
         manques.append("détail recopié dans la réponse (doublon du cadre)")
+    if re.search(r"</?cadre>|affichés à la personne|conditions_a_traduire", reponse):
+        manques.append("message interne de l'outil recopié")
+    if e and e["conditions_traduites"] and re.search(r"^\s*[-*•]\s", reponse, re.M):
+        manques.append("liste écrite par le modèle alors que le site affiche le cadre")
     return manques, attendu
 
 

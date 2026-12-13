@@ -76,7 +76,7 @@ AGENTS = ("questions", "situation", "lettre")
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
     "questions": Path("prompts/agent_questions_v3.yaml"),
-    "situation": Path("prompts/agent_situation_v4.yaml"),
+    "situation": Path("prompts/agent_situation_v5.yaml"),
     "lettre": Path("prompts/agent_lettre_v3.yaml"),
 }
 
@@ -420,10 +420,14 @@ def construire_outils(session, contexte, langue_reponse, message=""):
             return f"Calcul impossible : {e} Pose une question pour corriger."
         contexte["estimation"] = r          # affichée par le site dans un cadre (index.html)
         sortie = {k: r[k] for k in ("montant_texte", "montant_mensuel_estime", "categorie")}
+        # Pas de phrase de consigne ici : le modèle l'avait recopiée telle quelle
+        # dans sa réponse (« <cadre> Le détail du calcul... »). La règle est dans
+        # le prompt (point d.3) ; l'outil ne renvoie que des données.
         if r["conditions_traduites"]:
-            sortie["cadre"] = ("Le détail du calcul, les conditions à vérifier et "
-                                "l'avertissement sont affichés à la personne dans un cadre, "
-                                "dans sa langue. Ne les recopie pas.")
+            # Donnée, pas une phrase : une phrase de consigne avait été recopiée
+            # telle quelle ; sans aucune indication, le modèle écrivait ses propres
+            # conditions, de mémoire et fausses (« Forem », « moins de 65 ans »).
+            sortie["affiche_par_le_site"] = ["detail", "conditions", "limites", "avertissement"]
         else:
             # Pas de traduction fixe : le cadre est en français, l'agent traduit.
             sortie["conditions_a_traduire"] = r["conditions_a_verifier"]

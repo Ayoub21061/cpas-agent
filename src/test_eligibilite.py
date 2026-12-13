@@ -121,3 +121,27 @@ def test_entrees_invalides():
         estimer_ris(vit_avec="seul", revenus_partenaire=1000)
     with pytest.raises(ValueError):
         estimer_ris(vit_avec="colocation")
+
+def test_cadre_entierement_traduit():
+    # Mêmes clés dans chaque langue, et mêmes langues pour textes et conditions.
+    from eligibilite import TEXTES, CONDITIONS, AVERTISSEMENTS
+    assert set(TEXTES) == set(CONDITIONS) == set(AVERTISSEMENTS)
+    for l in TEXTES:
+        assert set(TEXTES[l]) == set(TEXTES["fr"]), l
+        assert set(TEXTES[l]["libelles"]) == set(TEXTES["fr"]["libelles"]), l
+    # Toutes les lignes possibles, dans chaque langue : même montant partout,
+    # et aucun mot du modèle français dans le cadre néerlandais ou anglais.
+    situation = dict(vit_avec="partenaire", enfants_mineurs_a_charge=1, revenus_travail=500,
+                     exoneration_isp="generale", allocations=100, autres_revenus=50,
+                     revenus_exoneres=200, epargne=20000, revenus_partenaire=1200)
+    montants = {l: estimer_ris(**situation, langue=l)["montant_mensuel_estime"] for l in TEXTES}
+    assert len(set(montants.values())) == 1
+    for l in ("nl", "en"):
+        r = estimer_ris(**situation, langue=l)
+        texte = " ".join(r["detail"] + r["limites"] + list(r["libelles"].values()))
+        assert not any(m in texte for m in ("Vos ", "comptées", "Catégorie", "par mois")), l
+
+
+def test_trop_de_ressources_traduit():
+    assert "geen leefloon" in estimer_ris(vit_avec="seul", allocations=1400, langue="nl")["detail"][-1]
+    assert estimer_ris(vit_avec="seul", langue="fr")["baremes_du_texte"] == "1/9/2026"
