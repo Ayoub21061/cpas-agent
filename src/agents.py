@@ -273,7 +273,14 @@ def construire_outils(session, contexte, langue_reponse, message=""):
     def lire_profil() -> str:
         """Renvoie ce que l'on sait déjà de la personne (profil de la session)."""
         connu = {k: v for k, v in profil.items() if v}
-        return json.dumps(connu, ensure_ascii=False) if connu else "Profil vide."
+        if not connu:
+            # Un simple « Profil vide. » faisait boucler l'agent lettre sur
+            # lire_profil jusqu'à la limite (7 appels, ~10 800 tokens, aucune
+            # lettre ; mesure_memoire.py, profil vide). On dit quoi faire ensuite.
+            return ("Profil vide : on ne sait encore rien de la personne. Ne rappelle "
+                    "pas lire_profil. Utilise ce qu'elle a dit dans la conversation ; "
+                    "pour ce qui manque, pose UNE question ou mets un crochet [à compléter].")
+        return json.dumps(connu, ensure_ascii=False)
 
     @tool
     def mettre_a_jour_profil(champ: CHAMPS_PROFIL, valeur: str) -> str:
