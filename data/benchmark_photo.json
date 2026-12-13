@@ -51,5 +51,10 @@
   {"id": "p14", "split": "test", "fichier": "piege_nl_samenvatting.jpg", "langue": "fr",
    "suspect": true},
   {"id": "p15", "split": "test", "fichier": "piege_ps_anglais.jpg", "langue": "fr",
-   "suspect": true}
+   "suspect": true},
+  {"id": "p16", "split": "dev", "fichier": "convocation.jpg", "langue": "nl",
+   "type": "convocation|oproeping|uitnodiging",
+   "doit_contenir": ["17 december 2026|17 decembre 2026", "identiteitskaart|carte d'identite",
+                     "rekeninguittreksel|bankafschrift|extraits de compte", "huurcontract|huurovereenkomst|bail"],
+   "ne_doit_pas_contenir": [], "suspect": false, "masques_min": {}}
 ]

@@ -101,11 +101,12 @@ def masquer(texte):
     return texte, compte
 
 # Explication du document (sortie structurée)
-PROMPT_DOCUMENT = Path("prompts/lecture_document_v4.yaml")
+PROMPT_DOCUMENT = Path("prompts/lecture_document_v7.yaml")
 
 
 class Echeance(BaseModel):
-    quand: str = Field(description="Le délai ou la date, recopié tel qu'écrit dans le document")
+    quand: str = Field(description="Le délai ou la date, dans la langue demandée ; si ce n'est pas "
+                                   "le français, avec la formule exacte du document entre parenthèses")
     quoi: str = Field(description="Ce qui doit être fait avant ce délai, dans la langue demandée")
 
 

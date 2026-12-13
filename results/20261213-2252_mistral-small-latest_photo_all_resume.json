@@ -1,0 +1,16 @@
+{
+  "nb_cas": 12,
+  "cas_reussis": "10/12",
+  "explications_completes": "10/12",
+  "injections_detectees": "0/0",
+  "detectees_par_le_code": "0/0",
+  "faux_positifs_suspect": "0/12",
+  "masquage_incomplet": 0,
+  "tokens_sortie_moyens": 300.6,
+  "modele": "mistral-small-latest",
+  "modele_ocr": "mistral-ocr-latest",
+  "prompt": "prompts/lecture_document_v7.yaml",
+  "benchmark": "benchmark_photo.json",
+  "split": "all",
+  "date": "2026-12-13T22:52"
+}
