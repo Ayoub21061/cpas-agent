@@ -172,7 +172,8 @@ def main():
               f"{t['nb_appels']:7} {t['latence_s']:7}  {t['cle_utilisee']:5}  " +
               "  ".join(t[f"d{d}"] for d in args.distances))
 
-    sortie = Path("results") / f"{datetime.now():%Y%m%d-%H%M}_memoire_agents.json"
+    sortie = Path("results/memoire") / f"{datetime.now():%Y%m%d-%H%M}_memoire_agents.json"
+    sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps({
         "date": datetime.now(timezone.utc).isoformat(),
         "longueur_reponse": LONGUEUR_REPONSE,

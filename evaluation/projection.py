@@ -3,7 +3,7 @@ Projection de l'empreinte sur un an, et réduction R2 (garde-fous sans LLM).
 Les HYPOTHÈSES d'usage sont en tête de fichier : à justifier dans le rapport.
 
 Lancement, avec les deux résumés d'impact.py (même période, deux mix électriques) :
-    python evaluation/projection.py results/..._impact_par_etape_FRA.json results/..._impact_par_etape_WOR.json
+    python evaluation/projection.py results/impact/..._impact_par_etape_FRA.json results/impact/..._impact_par_etape_WOR.json
 """
 import argparse
 import json
@@ -74,6 +74,7 @@ if __name__ == "__main__":
         sortie["scenarios"][nom] = r
         print(f"{nom:8} {n:>12,.0f} {r['kwh']:>8.1f} {r['kgco2e_fra']:>12.2f} – {r['kgco2e_wor']:.2f}")
 
-    chemin = Path("results") / "projection_annuelle.json"
+    chemin = Path("results/impact") / "projection_annuelle.json"
+    chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(json.dumps(sortie, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nEnregistré dans {chemin}")

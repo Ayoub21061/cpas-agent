@@ -1,5 +1,5 @@
 """
-Construit data/benchmark_langues.json : 6 questions du benchmark (5 couvertes,
+Construit data/benchmarks/benchmark_langues.json : 6 questions du benchmark (5 couvertes,
 1 hors sujet) dans 6 langues. Les pages attendues sont reprises de la question
 française d'origine. Les faits attendus (mots-clés en français) ne sont gardés
 que pour le français : les autres réponses sont à relire à la main.
@@ -40,7 +40,7 @@ TRADUCTIONS = {
 }
 
 if __name__ == "__main__":
-    base = {q["id"]: q for q in json.load(open("data/benchmark.json", encoding="utf-8"))}
+    base = {q["id"]: q for q in json.load(open("data/benchmarks/benchmark.json", encoding="utf-8"))}
     sortie = []
     for ref, trads in TRADUCTIONS.items():
         q = base[ref]
@@ -51,6 +51,6 @@ if __name__ == "__main__":
                 "repondable": q["repondable"], "sources_attendues": q["sources_attendues"],
                 "faits_attendus": q["faits_attendus"] if langue == "fr" else [],
             })
-    with open("data/benchmark_langues.json", "w", encoding="utf-8") as f:
+    with open("data/benchmarks/benchmark_langues.json", "w", encoding="utf-8") as f:
         json.dump(sortie, f, ensure_ascii=False, indent=2)
-    print(len(sortie), "questions écrites dans data/benchmark_langues.json")
+    print(len(sortie), "questions écrites dans data/benchmarks/benchmark_langues.json")

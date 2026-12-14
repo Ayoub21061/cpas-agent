@@ -198,7 +198,8 @@ def main():
     print("\n--- Résumé ---")
     for k, v in resume.items():
         print(f"{k:20} {v}")
-    base = Path("results") / f"{datetime.now():%Y%m%d-%H%M}_estimation_agent"
+    base = Path("results/estimation") / f"{datetime.now():%Y%m%d-%H%M}_estimation_agent"
+    base.parent.mkdir(parents=True, exist_ok=True)
     with open(f"{base}.jsonl", "w", encoding="utf-8") as f:
         for l in lignes:
             f.write(json.dumps(l, ensure_ascii=False) + "\n")

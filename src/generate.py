@@ -335,7 +335,7 @@ def est_hors_sujet(question, llm):
 # 0.45 sépare les deux groupes. À revérifier quand le benchmark sera plus grand.
 MAX_DISTANCE = 0.45
 
-# Nombre d'extraits récupérés. 4 → 6 (front de Pareto, results/*_pareto_FRA.*) :
+# Nombre d'extraits récupérés. 4 → 6 (front de Pareto, results/impact/*_pareto_FRA.*) :
 # couverture des faits 0,83 → 0,94 (dev) et 0,64 → 0,86 (test) avec ministral-3b,
 # pour +35 % de tokens d'entrée ; précision des citations un peu plus basse.
 K_EXTRAITS = 6

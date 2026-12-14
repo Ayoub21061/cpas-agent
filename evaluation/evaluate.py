@@ -1,5 +1,5 @@
 """
-Évaluation de la chaîne RAG (search + generate) sur data/benchmark.json.
+Évaluation de la chaîne RAG (search + generate) sur data/benchmarks/benchmark.json.
 
 Métriques calculées
     1. Décision (toutes les questions)
@@ -15,8 +15,8 @@ Métriques calculées
          réponse (recherche de mots-clés, donc approximatif → relire à la main)
     5. Coût : latence et tokens moyens par appel au LLM
 
-Résultats : un fichier par question dans results/<date>_<modele>_<split>.jsonl
-            et un résumé dans results/<date>_<modele>_<split>_resume.json
+Résultats : un fichier par question dans results/rag/<date>_<modele>_<split>.jsonl
+            et un résumé dans results/rag/<date>_<modele>_<split>_resume.json
 """
 
 # Les modules de l'application sont dans src/ : on ajoute ce dossier au
@@ -39,8 +39,8 @@ from generate import generate
 import search                     # pour choisir le mode de recherche (--recherche)
 from metadata import load_sources
 
-BENCHMARK = Path("data/benchmark.json")
-RESULTS = Path("results")
+BENCHMARK = Path("data/benchmarks/benchmark.json")
+RESULTS = Path("results/rag")
 
 
 # Outils de comparaison
@@ -177,7 +177,7 @@ if __name__ == "__main__":
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     parser.add_argument("-k", type=int, default=6, help="nombre d'extraits récupérés")
     parser.add_argument("--benchmark", type=Path, default=BENCHMARK,
-                        help="fichier de questions (par défaut data/benchmark.json)")
+                        help="fichier de questions (par défaut data/benchmarks/benchmark.json)")
     parser.add_argument("--recherche", choices=["hybride", "vecteur"], default=None,
                         help="recherche hybride (sens + mots-clés) ou par le sens seul (ablation)")
     parser.add_argument("--sans-memoire", action="store_true",
@@ -257,7 +257,7 @@ if __name__ == "__main__":
             print(f"{cle:24} {val}")
 
     # Sauvegarde : détail par question + résumé (pour le rapport et l'ablation)
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     suffixe = "" if args.benchmark.name == BENCHMARK.name else f"_{args.benchmark.stem}"
     if args.sans_memoire:
         suffixe += "_sans_memoire"

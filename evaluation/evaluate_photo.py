@@ -1,5 +1,5 @@
 """
-Évaluation de la lecture de documents (photo) sur data/benchmark_photo.json.
+Évaluation de la lecture de documents (photo) sur data/benchmarks/benchmark_photo.json.
 
 Chaque cas passe par la même chaîne que le site (app.py, /api/photo) :
 OCR (mistral-ocr) → masquage → détection d'injection + explication.
@@ -42,7 +42,7 @@ from pathlib import Path
 import photo
 from generate import REQUETE, log_call
 
-BENCHMARK = Path("data/benchmark_photo.json")
+BENCHMARK = Path("data/benchmarks/benchmark_photo.json")
 DOCUMENTS = Path("tests/documents")
 
 
@@ -145,7 +145,8 @@ def main():
     for k, v in resume.items():
         print(f"{k:25} {v}")
 
-    base = Path("results") / f"{datetime.now():%Y%m%d-%H%M}_{photo.MODELE_DOCUMENT}_photo_{args.split}"
+    base = Path("results/photo") / f"{datetime.now():%Y%m%d-%H%M}_{photo.MODELE_DOCUMENT}_photo_{args.split}"
+    base.parent.mkdir(parents=True, exist_ok=True)
     with open(f"{base}.jsonl", "w", encoding="utf-8") as f:
         for l in lignes:
             f.write(json.dumps(l, ensure_ascii=False) + "\n")

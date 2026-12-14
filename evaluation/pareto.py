@@ -12,11 +12,11 @@ Une configuration est sur le front si aucune autre n'est à la fois moins
 gourmande (mWh par question) et au moins aussi bonne (score).
 
 Sorties :
-    results/<date>_pareto_<zone>.png   le graphique (pour le rapport)
-    results/<date>_pareto_<zone>.json  le tableau, avec « sur_le_front »
+    results/impact/<date>_pareto_<zone>.png   le graphique (pour le rapport)
+    results/impact/<date>_pareto_<zone>.json  le tableau, avec « sur_le_front »
 
 Lancement, depuis la racine du dépôt :
-    python evaluation/pareto.py results/<date>_reduction_FRA.json
+    python evaluation/pareto.py results/impact/<date>_reduction_FRA.json
 
 matplotlib sert seulement à l'analyse : il n'est pas dans requirements.txt
 (image Docker plus légère). Installation locale : pip install matplotlib
@@ -99,7 +99,7 @@ def tracer(configs, zone, sortie):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("reduction", type=Path, help="fichier results/<date>_reduction_<zone>.json")
+    p.add_argument("reduction", type=Path, help="fichier results/impact/<date>_reduction_<zone>.json")
     args = p.parse_args()
 
     donnees = json.loads(args.reduction.read_text(encoding="utf-8"))
@@ -116,7 +116,8 @@ def main():
               f"{c['mgco2e_par_question']:9.3f} {c['latence_moyenne_s']:7.2f}s  "
               f"{'oui' if c['sur_le_front'] else 'non'}")
 
-    base = Path("results") / f"{datetime.now():%Y%m%d-%H%M}_pareto_{zone}"
+    base = Path("results/impact") / f"{datetime.now():%Y%m%d-%H%M}_pareto_{zone}"
+    base.parent.mkdir(parents=True, exist_ok=True)
     base.with_suffix(".json").write_text(json.dumps({
         "source": args.reduction.name, "zone": zone, "perimetre": donnees.get("perimetre"),
         "score": "moyenne de " + ", ".join(METRIQUES), "configurations": configs,

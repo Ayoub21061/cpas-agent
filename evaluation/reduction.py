@@ -5,7 +5,7 @@ d'evaluate.py) et empreinte moyenne PAR QUESTION de l'appel de rédaction
 et au front de Pareto (score / gCO2e).
 
 Lancement, depuis la racine du dépôt :
-    python evaluation/reduction.py results/A.jsonl results/B.jsonl [--zone FRA]
+    python evaluation/reduction.py results/rag/A.jsonl results/rag/B.jsonl [--zone FRA]
 """
 import argparse
 import json
@@ -56,7 +56,8 @@ if __name__ == "__main__":
               f"{l['precision_citations']:>9} {l['couverture_faits']:>6} {l['latence_moyenne_s']:>6} "
               f"{l['mwh_par_question']:>7.2f} {l['mgco2e_par_question']:>9.3f} {l['cout_par_question']:>10.7f}")
 
-    sortie = Path("results") / f"{datetime.now():%Y%m%d-%H%M}_reduction_{args.zone or 'defaut'}.json"
+    sortie = Path("results/impact") / f"{datetime.now():%Y%m%d-%H%M}_reduction_{args.zone or 'defaut'}.json"
+    sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps({"zone": args.zone or "défaut EcoLogits",
                                   "perimetre": "appel de rédaction seulement (generate)",
                                   "configurations": lignes}, ensure_ascii=False, indent=2),

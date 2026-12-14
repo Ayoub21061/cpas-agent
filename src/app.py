@@ -437,7 +437,7 @@ def info():
     # Dernier résultat du benchmark principal (le plus récent par nom de
     # fichier). Les tests multilingues ou d'ablation ne sont pas affichés ici.
     benchmark = None
-    for f in sorted((ROOT / "results").glob("*_resume.json"), reverse=True):
+    for f in sorted((ROOT / "results" / "rag").glob("*_resume.json"), reverse=True):
         r = json.loads(f.read_text(encoding="utf-8"))
         if r.get("benchmark", "benchmark.json") == "benchmark.json":
             benchmark = r

@@ -27,7 +27,7 @@ from pathlib import Path
 from ecologits.tracers.utils import llm_impacts
 
 LOG = Path("logs/llm_calls.jsonl")
-RESULTS = Path("results")
+RESULTS = Path("results/impact")
 
 # Prix publiés par Mistral (docs.mistral.ai, consultés le 11/12/2026),
 # par million de tokens : (entrée, sortie, devise). Devises telles que publiées.
@@ -194,7 +194,7 @@ if __name__ == "__main__":
               f"{m['eur']:>9.6f} {m['usd']:>9.6f}  {'OCR' if any(r['non_estimes'] for r in ls) else ''}")
 
     # Export sans aucune question ni texte de document : seulement des moyennes
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     sortie = RESULTS / f"{datetime.now():%Y%m%d-%H%M}_impact_par_etape_{args.zone or 'defaut'}.json"
     sortie.write_text(json.dumps({
         "methode": "EcoLogits (estimation a posteriori), par appel",

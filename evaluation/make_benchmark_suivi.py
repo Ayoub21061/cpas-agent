@@ -1,5 +1,5 @@
 """
-Construit data/benchmark_suivi.json : des conversations courtes (un échange
+Construit data/benchmarks/benchmark_suivi.json : des conversations courtes (un échange
 puis une nouvelle question), pour mesurer l'effet de la mémoire.
 
 Chaque cas reprend une question du benchmark principal ("base") : une fois
@@ -14,8 +14,8 @@ Types :
 import json
 from pathlib import Path
 
-BENCHMARK = Path("data/benchmark.json")
-SORTIE = Path("data/benchmark_suivi.json")
+BENCHMARK = Path("data/benchmarks/benchmark.json")
+SORTIE = Path("data/benchmarks/benchmark_suivi.json")
 
 # Réponses précédentes courtes et justes, écrites à la main.
 H = {
