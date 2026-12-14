@@ -79,18 +79,18 @@ from eligibilite import estimer_ris
 from photo import CONSIGNES_LANGUE
 
 AGENTS = ("questions", "situation", "lettre")
-# PROMPTS = {nom: Path(f"prompts/agent_{nom}.yaml") for nom in AGENTS}
+# PROMPTS = {nom: Path(f"prompts/agent/{nom}/agent_{nom}.yaml") for nom in AGENTS}
 
 # Version du prompt utilisée par chaque agent (un fichier par version,
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
 PROMPTS = {
-    "questions": Path("prompts/agent_questions_v3.yaml"),
-    "situation": Path("prompts/agent_situation_v7.yaml"),
-    "lettre": Path("prompts/agent_lettre_v4.yaml"),
+    "questions": Path("prompts/agent/questions/agent_questions_v3.yaml"),
+    "situation": Path("prompts/agent/situation/agent_situation_v7.yaml"),
+    "lettre": Path("prompts/agent/lettre/agent_lettre_v4.yaml"),
 }
 
 CPAS_PATH = Path("data/cpas_bruxelles.csv")
-PROMPT_TRADUCTION_LETTRE = Path("prompts/traduction_lettre.yaml")
+PROMPT_TRADUCTION_LETTRE = Path("prompts/traduction/traduction_lettre/traduction_lettre.yaml")
 
 # Condition d'arrêt : au plus 6 tours de boucle (6 appels au LLM qui
 # demandent des outils), puis un dernier appel pour répondre.
@@ -348,7 +348,7 @@ def construire_outils(session, contexte, langue_reponse, message=""):
         return session.documents_produits[-1]["texte"]
 
     # Traduction fidèle du brouillon, faite par un appel séparé avec son
-    # propre prompt (prompts/traduction_lettre.yaml), et affichée telle quelle
+    # propre prompt (prompts/traduction/traduction_lettre/traduction_lettre.yaml), et affichée telle quelle
     # (retour direct) : l'agent ne peut pas la réécrire ni écrire une autre
     # lettre à la place.
     @tool(return_direct=True)

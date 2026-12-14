@@ -4,7 +4,7 @@ Sert à mesurer la réduction R3 (explication plus courte) avant / après.
 
 Lancement, depuis la racine du dépôt :
     python src/test_photo.py                                    # prompt actuel
-    python src/test_photo.py --prompt prompts/lecture_document_v5.yaml
+    python src/test_photo.py --prompt prompts/lecture_document/lecture_document_v5.yaml
 """
 import argparse
 from pathlib import Path

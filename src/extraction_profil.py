@@ -31,7 +31,7 @@ from agents import contient_donnee_sensible, public_du_profil
 from generate import get_llm, get_llm_traduction, load_prompt, log_call
 from memoire import pose_une_question
 
-PROMPT_EXTRACTION = Path("prompts/extraction_profil.yaml")
+PROMPT_EXTRACTION = Path("prompts/profil/extraction_profil.yaml")
 
 
 # Mêmes champs que l'outil mettre_a_jour_profil et le formulaire d'accueil.

@@ -101,7 +101,7 @@ def masquer(texte):
     return texte, compte
 
 # Explication du document (sortie structurée)
-PROMPT_DOCUMENT = Path("prompts/lecture_document_v7.yaml")
+PROMPT_DOCUMENT = Path("prompts/lecture_document/lecture_document_v7.yaml")
 
 
 class Echeance(BaseModel):

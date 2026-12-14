@@ -40,12 +40,12 @@ load_dotenv()
 # (langue), answer_v3 (extraits contradictoires), answer_v4 (v2 + réponse
 # directe et nom exact de l'aide, testée le 13/12 et rejetée : couverture des
 # faits 0,78 contre 0,91-0,98 avec la v2). Pour l'ablation, sans toucher au code :
-#   ANSWER_PROMPT=prompts/answer_v2.yaml python src/evaluate.py --split dev
-PROMPT_PATH = Path(os.getenv("ANSWER_PROMPT", "prompts/answer_v2.yaml"))
+#   ANSWER_PROMPT=prompts/answer/answer_v2.yaml python src/evaluate.py --split dev
+PROMPT_PATH = Path(os.getenv("ANSWER_PROMPT", "prompts/answer/answer_v2.yaml"))
 LOG_PATH = Path("logs/llm_calls.jsonl")
 
 # Prompt du classement « hors sujet / sans réponse » (voir est_hors_sujet)
-PROMPT_HORS_SUJET = Path("prompts/hors_sujet.yaml")
+PROMPT_HORS_SUJET = Path("prompts/hors_sujet/hors_sujet.yaml")
 
 # # Message renvoyé quand la recherche ne trouve rien d'exploitable.
 # # Ecrit en dur : pas besoin d'appeler le LLM pour dire « je ne sais pas ».
@@ -212,7 +212,7 @@ def log_call(entree):
         f.write(json.dumps(entree, ensure_ascii=False) + "\n")
 
 # 4b. Option B : traduire la question en français pour la recherche
-PROMPT_TRADUCTION = Path("prompts/traduction.yaml")
+PROMPT_TRADUCTION = Path("prompts/traduction/traduction.yaml")
 
 def traduire_pour_recherche(question, langue, llm):
     """
@@ -248,7 +248,7 @@ def traduire_pour_recherche(question, langue, llm):
     return traduction or question
 
 # 4c. Questions de suivi : reformuler avec l'historique (fenêtre glissante)
-PROMPT_REFORMULATION = Path("prompts/reformulation_v3.yaml")
+PROMPT_REFORMULATION = Path("prompts/reformulation/reformulation_v3.yaml")
 
 def reformuler(question, historique, llm):
     """
