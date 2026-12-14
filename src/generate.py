@@ -204,8 +204,16 @@ def format_contexte(resultats):
 
 
 # 4. Journalisation (pour mesurer coût, latence et impact environnemental)
+# Champs qui peuvent contenir les mots de la personne (sa question, la réponse,
+# ou la « raison » du routeur, qui la paraphrase) : jamais écrits dans les logs.
+# Filtrés ici, à un seul endroit, pour qu'aucun appel ne puisse l'oublier.
+CHAMPS_PRIVES = {"question", "reponse", "raison"}
+
+
 def log_call(entree):
-    """Ajoute une ligne JSON par appel au LLM dans logs/llm_calls.jsonl."""
+    """Ajoute une ligne JSON par appel au LLM dans logs/llm_calls.jsonl.
+    Sans le texte de la personne (CHAMPS_PRIVES) : seulement des mesures."""
+    entree = {k: v for k, v in entree.items() if k not in CHAMPS_PRIVES}
     entree.setdefault("requete", REQUETE.get())
     LOG_PATH.parent.mkdir(exist_ok=True)
     with open(LOG_PATH, "a", encoding="utf-8") as f:
