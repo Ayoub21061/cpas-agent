@@ -1,0 +1,270 @@
+{
+  "methode": "EcoLogits (estimation a posteriori), par appel",
+  "ecologits_zone": "WOR",
+  "depuis": "2026-12-13",
+  "prix": {
+    "ministral-3b-latest": [
+      0.1,
+      0.1,
+      "USD"
+    ],
+    "mistral-small-latest": [
+      0.12,
+      0.5,
+      "EUR"
+    ]
+  },
+  "prix_ocr_par_page": [
+    0.004,
+    "USD"
+  ],
+  "lignes": [
+    {
+      "etape": "agent_lettre",
+      "modele": "mistral-small-latest",
+      "nb_appels": 13,
+      "nb_estimes": 13,
+      "tokens_entree": 1530.076923076923,
+      "tokens_sortie": 39.30769230769231,
+      "latence_s": 0.7736153846153846,
+      "wh_min": 0.010249277347560471,
+      "wh_max": 0.010249277347560471,
+      "gco2e_min": 0.005133866003370647,
+      "gco2e_max": 0.005133866003370647,
+      "cout_moyen": 0.00020326307692307693,
+      "devise": "EUR"
+    },
+    {
+      "etape": "agent_questions",
+      "modele": "mistral-small-latest",
+      "nb_appels": 10,
+      "nb_estimes": 10,
+      "tokens_entree": 1077.6,
+      "tokens_sortie": 43.8,
+      "latence_s": 0.8262,
+      "wh_min": 0.011658444415952079,
+      "wh_max": 0.011658444415952079,
+      "gco2e_min": 0.005880839116386679,
+      "gco2e_max": 0.005880839116386679,
+      "cout_moyen": 0.00015121200000000002,
+      "devise": "EUR"
+    },
+    {
+      "etape": "agent_situation",
+      "modele": "mistral-small-latest",
+      "nb_appels": 293,
+      "nb_estimes": 293,
+      "tokens_entree": 2952.7542662116043,
+      "tokens_sortie": 84.67918088737201,
+      "latence_s": 1.0112286689419796,
+      "wh_min": 0.020756066734712336,
+      "wh_max": 0.020756066734712336,
+      "gco2e_min": 0.010167861699447119,
+      "gco2e_max": 0.010167861699447119,
+      "cout_moyen": 0.0003966701023890785,
+      "devise": "EUR"
+    },
+    {
+      "etape": "extraction_profil",
+      "modele": "mistral-small-latest",
+      "nb_appels": 5,
+      "nb_estimes": 5,
+      "tokens_entree": 816.8,
+      "tokens_sortie": 23.2,
+      "latence_s": 0.6794,
+      "wh_min": 0.006753230810709852,
+      "wh_max": 0.006753230810709852,
+      "gco2e_min": 0.0035044132754790554,
+      "gco2e_max": 0.0035044132754790554,
+      "cout_moyen": 0.00010961599999999999,
+      "devise": "EUR"
+    },
+    {
+      "etape": "generate",
+      "modele": "ministral-3b-latest",
+      "nb_appels": 96,
+      "nb_estimes": 96,
+      "tokens_entree": 1916.4270833333333,
+      "tokens_sortie": 114.14583333333333,
+      "latence_s": 1.0608020833333334,
+      "wh_min": 0.006417888410715681,
+      "wh_max": 0.006417888410715681,
+      "gco2e_min": 0.003113910668831091,
+      "gco2e_max": 0.003113910668831091,
+      "cout_moyen": 0.00020305729166666668,
+      "devise": "USD"
+    },
+    {
+      "etape": "generate",
+      "modele": "mistral-small-latest",
+      "nb_appels": 93,
+      "nb_estimes": 93,
+      "tokens_entree": 1900.2903225806451,
+      "tokens_sortie": 153.72043010752688,
+      "latence_s": 1.568451612903226,
+      "wh_min": 0.03689519344907226,
+      "wh_max": 0.03689519344907226,
+      "gco2e_min": 0.01792982555792586,
+      "gco2e_max": 0.01792982555792586,
+      "cout_moyen": 0.00030489505376344087,
+      "devise": "EUR"
+    },
+    {
+      "etape": "hors_sujet",
+      "modele": "mistral-small-latest",
+      "nb_appels": 222,
+      "nb_estimes": 222,
+      "tokens_entree": 472.86486486486484,
+      "tokens_sortie": 48.747747747747745,
+      "latence_s": 0.7680045045045044,
+      "wh_min": 0.012517677291017052,
+      "wh_max": 0.012517677291017052,
+      "gco2e_min": 0.006236729258320324,
+      "gco2e_max": 0.006236729258320324,
+      "cout_moyen": 8.111765765765765e-05,
+      "devise": "EUR"
+    },
+    {
+      "etape": "lecture_document",
+      "modele": "mistral-small-latest",
+      "nb_appels": 58,
+      "nb_estimes": 58,
+      "tokens_entree": 1119.5172413793102,
+      "tokens_sortie": 292.8448275862069,
+      "latence_s": 2.304741379310345,
+      "wh_min": 0.0682231839591978,
+      "wh_max": 0.0682231839591978,
+      "gco2e_min": 0.032766485645482596,
+      "gco2e_max": 0.032766485645482596,
+      "cout_moyen": 0.0002807644827586207,
+      "devise": "EUR"
+    },
+    {
+      "etape": "ocr",
+      "modele": "mistral-ocr-latest",
+      "nb_appels": 58,
+      "nb_estimes": 58,
+      "tokens_entree": null,
+      "tokens_sortie": null,
+      "latence_s": 1.1348965517241378,
+      "wh_min": 0.010689129644309715,
+      "wh_max": 0.5476433673798058,
+      "gco2e_min": 0.005083437460322882,
+      "gco2e_max": 0.25689039837672106,
+      "cout_moyen": 0.004,
+      "devise": "USD"
+    },
+    {
+      "etape": "routeur",
+      "modele": "mistral-small-latest",
+      "nb_appels": 37,
+      "nb_estimes": 37,
+      "tokens_entree": 1351.6756756756756,
+      "tokens_sortie": 51.270270270270274,
+      "latence_s": 2.6243243243243244,
+      "wh_min": 0.013324617106986797,
+      "wh_max": 0.013324617106986797,
+      "gco2e_min": 0.006666724249516767,
+      "gco2e_max": 0.006666724249516767,
+      "cout_moyen": 0.00018783621621621622,
+      "devise": "EUR"
+    },
+    {
+      "etape": "traduction_lettre",
+      "modele": "mistral-small-latest",
+      "nb_appels": 1,
+      "nb_estimes": 1,
+      "tokens_entree": 471.0,
+      "tokens_sortie": 206.0,
+      "latence_s": 1.903,
+      "wh_min": 0.04884230278963763,
+      "wh_max": 0.04884230278963763,
+      "gco2e_min": 0.023622871237129698,
+      "gco2e_max": 0.023622871237129698,
+      "cout_moyen": 0.00015952,
+      "devise": "EUR"
+    }
+  ],
+  "par_type_de_requete": [
+    {
+      "type": "photo",
+      "nb_requetes": 58,
+      "appels": 2.0,
+      "wh": 0.11345034475039945,
+      "gco2e": 0.05423250610701113,
+      "eur": 0.0002807644827586207,
+      "usd": 0.004,
+      "ocr_non_estime": 58
+    },
+    {
+      "type": "situation (fr)",
+      "nb_requetes": 23,
+      "appels": 3.217391304347826,
+      "wh": 0.05162469034261709,
+      "gco2e": 0.025468994212505546,
+      "eur": 0.0009747782608695652,
+      "usd": 2.424782608695652e-05,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "lettre (fr)",
+      "nb_requetes": 4,
+      "appels": 2.75,
+      "wh": 0.04840492338192846,
+      "gco2e": 0.023925532676457098,
+      "eur": 0.000583815,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "situation (autre langue)",
+      "nb_requetes": 3,
+      "appels": 2.6666666666666665,
+      "wh": 0.04429670999524232,
+      "gco2e": 0.02195764026538627,
+      "eur": 0.00082402,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "estimation",
+      "nb_requetes": 141,
+      "appels": 1.75177304964539,
+      "wh": 0.03683071540777201,
+      "gco2e": 0.018036207924876018,
+      "eur": 0.0006901381560283687,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "questions (fr)",
+      "nb_requetes": 3,
+      "appels": 2.6666666666666665,
+      "wh": 0.03279820850160878,
+      "gco2e": 0.016750683842948966,
+      "eur": 0.0003774466666666666,
+      "usd": 9.79e-05,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "questions (autre langue)",
+      "nb_requetes": 1,
+      "appels": 2.0,
+      "wh": 0.028157921830478726,
+      "gco2e": 0.014239129412356763,
+      "eur": 0.00035993999999999995,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    },
+    {
+      "type": "hors_sujet",
+      "nb_requetes": 3,
+      "appels": 2.0,
+      "wh": 0.022057353023104086,
+      "gco2e": 0.011060270219736148,
+      "eur": 0.00032336666666666665,
+      "usd": 0.0,
+      "ocr_non_estime": 0
+    }
+  ]
+}

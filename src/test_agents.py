@@ -13,6 +13,7 @@ Lancement, depuis la racine du dépôt :
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -280,3 +281,17 @@ if __name__ == "__main__":
         if nom.startswith("test_") and callable(f):
             f()
             print("ok ", nom)
+
+def test_logs_sans_texte_de_la_personne():
+    """Les logs ne gardent que des mesures : ni la question, ni la réponse,
+    ni la « raison » du routeur (qui paraphrase la question)."""
+    secret = "je gagne 1350 euros et je vis à Jette"
+    generate.log_call({"etape": "essai", "question": secret, "reponse": secret,
+                       "raison": secret, "tokens_entree": 12})
+    contenu = generate.LOG_PATH.read_text(encoding="utf-8")
+    assert secret not in contenu
+    derniere = json.loads(contenu.strip().splitlines()[-1])
+    assert derniere["etape"] == "essai" and derniere["tokens_entree"] == 12
+    # Aucune ligne écrite pendant les autres tests (agents, routeur...) non plus.
+    for ligne in contenu.splitlines():
+        assert not ({"question", "reponse", "raison"} & json.loads(ligne).keys())
