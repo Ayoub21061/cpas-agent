@@ -133,10 +133,8 @@ def detecter_urgence(question):
 # 2. API
 class Demande(BaseModel):
     question: str = Field(min_length=3, max_length=500)
-    # Ne sont plus envoyés par le site (le profil vient du formulaire
-    # d'accueil, /api/profil) ; gardés pour les scripts de test.
-    public: str | None = None
-    commune: str | None = None
+    # Le profil (public, commune...) n'est pas envoyé avec chaque message :
+    # il vient du formulaire d'accueil (/api/profil) et reste dans la session.
     session_id: str | None = Field(default=None, max_length=64)
     # Menu choisi sur le site. C'est « l'agent actuel » donné au routeur :
     # il le garde en cas de doute, mais peut en choisir un autre.
@@ -177,12 +175,6 @@ def ask(demande: Demande):
 
     # Mémoire : session existante, ou nouvelle (identifiant inconnu ou expiré).
     session = obtenir_session(demande.session_id)
-    # On complète le profil sans l'écraser : l'agent situation y a peut-être
-    # déjà enregistré d'autres informations (situation familiale, logement...).
-    if demande.public:
-        session.profil["public"] = demande.public
-    if demande.commune:
-        session.profil["commune"] = demande.commune
 
     # Langue : celle de la conversation sert seulement si la détection hésite.
     langue = detecter_langue(question, defaut=session.langue or "fr")
