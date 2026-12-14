@@ -2,13 +2,19 @@
 Test rapide de toute la chaîne RAG (search + generate) sur quelques questions.
 
 À lancer depuis la racine du repo, une fois l'index construit :
-    python src/test_rag.py
+    python tests/test_rag.py
 
 Pour chaque question, le script affiche :
   - les distances des extraits trouvés par search() (pour régler max_distance)
   - la réponse générée et ses sources
   - si le résultat correspond à ce qu'on attendait (trouvé / pas trouvé)
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from search import search
 from generate import generate

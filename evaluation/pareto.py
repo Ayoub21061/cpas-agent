@@ -16,7 +16,7 @@ Sorties :
     results/<date>_pareto_<zone>.json  le tableau, avec « sur_le_front »
 
 Lancement, depuis la racine du dépôt :
-    python src/pareto.py results/<date>_reduction_FRA.json
+    python evaluation/pareto.py results/<date>_reduction_FRA.json
 
 matplotlib sert seulement à l'analyse : il n'est pas dans requirements.txt
 (image Docker plus légère). Installation locale : pip install matplotlib

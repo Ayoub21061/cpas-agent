@@ -17,8 +17,14 @@ Ce qu'on vérifie ici, c'est l'AGENT :
 Chaque cas écrit une ligne « requete » de type estimation (impact.py).
 
 Lancement, depuis la racine du dépôt :
-    python src/evaluate_estimation.py
+    python evaluation/evaluate_estimation.py
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import json
 import re
 import uuid

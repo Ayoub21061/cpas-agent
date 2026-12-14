@@ -19,6 +19,12 @@ Résultats : un fichier par question dans results/<date>_<modele>_<split>.jsonl
             et un résumé dans results/<date>_<modele>_<split>_resume.json
 """
 
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 import argparse
 import json
 import os

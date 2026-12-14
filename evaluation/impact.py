@@ -13,9 +13,9 @@ Périmètre :
   - exclu : entraînement des modèles, serveur web, terminal de l'utilisateur
 
 Lancement, depuis la racine du dépôt :
-    python src/impact.py                       # tous les appels
-    python src/impact.py --depuis 2026-12-10   # seulement depuis cette date
-    python src/impact.py --zone FRA            # mix électrique imposé
+    python evaluation/impact.py                       # tous les appels
+    python evaluation/impact.py --depuis 2026-12-10   # seulement depuis cette date
+    python evaluation/impact.py --zone FRA            # mix électrique imposé
 """
 
 import argparse

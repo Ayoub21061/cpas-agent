@@ -20,9 +20,15 @@ personne remplit le formulaire du site : on mesure la fenêtre seule, pas
 l'état structuré (profil, documents).
 
 Lancement, depuis la racine du dépôt :
-    python src/mesure_memoire.py
-    python src/mesure_memoire.py --fenetres 0 4 --agents lettre
+    python evaluation/mesure_memoire.py
+    python evaluation/mesure_memoire.py --fenetres 0 4 --agents lettre
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import argparse
 import json

@@ -7,8 +7,14 @@ Ce test vérifie la tuyauterie (boucle, outils, garde-fous, format de sortie),
 pas la qualité des réponses : celle-ci se mesure avec evaluate.py.
 
 Lancement, depuis la racine du dépôt :
-    python src/test_agents.py
+    python tests/test_agents.py
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage

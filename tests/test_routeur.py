@@ -6,13 +6,19 @@ l'assistant, classe attendue). Le script appelle router() sur chaque cas,
 affiche OK / ERR et l'exactitude finale.
 
 Lancement, depuis la racine du dépôt :
-    python src/test_routeur.py
+    python tests/test_routeur.py
 
 Les cas couvrent : les 4 classes, les changements d'agent en cours de
 conversation, les réponses courtes à une question de l'agent, d'autres
 langues et une tentative d'injection. Ces cas pourront rejoindre le
 benchmark (exactitude du routage).
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from routeur import router, router_complet
 

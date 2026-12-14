@@ -49,7 +49,7 @@ from rank_bm25 import BM25Okapi
 from index import get_store, load_chunks
 
 # Mode par défaut, modifiable pour l'ablation :
-#   RECHERCHE=vecteur python src/evaluate.py ...   ou   --recherche vecteur
+#   RECHERCHE=vecteur python evaluation/evaluate.py ...   ou   --recherche vecteur
 MODE_RECHERCHE = os.getenv("RECHERCHE", "hybride")
 
 # Nombre maximal de passages ajoutés par la recherche par mots-clés.

@@ -5,7 +5,7 @@ d'evaluate.py) et empreinte moyenne PAR QUESTION de l'appel de rédaction
 et au front de Pareto (score / gCO2e).
 
 Lancement, depuis la racine du dépôt :
-    python src/reduction.py results/A.jsonl results/B.jsonl [--zone FRA]
+    python evaluation/reduction.py results/A.jsonl results/B.jsonl [--zone FRA]
 """
 import argparse
 import json

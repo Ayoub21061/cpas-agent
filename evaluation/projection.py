@@ -3,7 +3,7 @@ Projection de l'empreinte sur un an, et réduction R2 (garde-fous sans LLM).
 Les HYPOTHÈSES d'usage sont en tête de fichier : à justifier dans le rapport.
 
 Lancement, avec les deux résumés d'impact.py (même période, deux mix électriques) :
-    python src/projection.py results/..._impact_par_etape_FRA.json results/..._impact_par_etape_WOR.json
+    python evaluation/projection.py results/..._impact_par_etape_FRA.json results/..._impact_par_etape_WOR.json
 """
 import argparse
 import json

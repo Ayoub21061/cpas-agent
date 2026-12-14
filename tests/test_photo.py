@@ -3,9 +3,17 @@ Test de la lecture de photos : qualité des champs et empreinte de l'explication
 Sert à mesurer la réduction R3 (explication plus courte) avant / après.
 
 Lancement, depuis la racine du dépôt :
-    python src/test_photo.py                                    # prompt actuel
-    python src/test_photo.py --prompt prompts/lecture_document/lecture_document_v5.yaml
+    python tests/test_photo.py                                    # prompt actuel
+    python tests/test_photo.py --prompt prompts/lecture_document/lecture_document_v5.yaml
 """
+
+# Les modules de l'application sont dans src/, et impact.py dans
+# evaluation/ : on ajoute ces dossiers au chemin de recherche de Python.
+import sys
+from pathlib import Path
+RACINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RACINE / "src"))
+sys.path.insert(0, str(RACINE / "evaluation"))
 import argparse
 from pathlib import Path
 

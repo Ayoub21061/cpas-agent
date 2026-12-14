@@ -10,8 +10,14 @@ Ce test vérifie le trajet des messages sur plusieurs tours :
   - l'urgence est vérifiée à chaque message.
 
 Lancement, depuis la racine du dépôt :
-    python src/test_conversation.py
+    python tests/test_conversation.py
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import test_agents as T          # fausse recherche + logs dans un fichier temporaire
 import agents

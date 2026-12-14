@@ -40,7 +40,7 @@ load_dotenv()
 # (langue), answer_v3 (extraits contradictoires), answer_v4 (v2 + réponse
 # directe et nom exact de l'aide, testée le 13/12 et rejetée : couverture des
 # faits 0,78 contre 0,91-0,98 avec la v2). Pour l'ablation, sans toucher au code :
-#   ANSWER_PROMPT=prompts/answer/answer_v2.yaml python src/evaluate.py --split dev
+#   ANSWER_PROMPT=prompts/answer/answer_v2.yaml python evaluation/evaluate.py --split dev
 PROMPT_PATH = Path(os.getenv("ANSWER_PROMPT", "prompts/answer/answer_v2.yaml"))
 LOG_PATH = Path("logs/llm_calls.jsonl")
 

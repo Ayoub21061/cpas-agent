@@ -4,8 +4,14 @@ calculé à la main dans le commentaire, avec les barèmes du 1/9/2026.
 Aucune clé API nécessaire.
 
 Lancement, depuis la racine du dépôt :
-    python -m pytest src/test_eligibilite.py -q
+    python -m pytest tests/test_eligibilite.py -q
 """
+
+# Les modules de l'application sont dans src/ : on ajoute ce dossier au
+# chemin de recherche de Python pour pouvoir les importer d'ici.
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import pytest
 
 from eligibilite import estimer_ris, revenu_capitaux
