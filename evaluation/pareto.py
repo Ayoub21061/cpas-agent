@@ -63,36 +63,54 @@ def tracer(configs, zone, sortie):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(7, 4.5), dpi=150)
+    fig, ax = plt.subplots(figsize=(7.5, 4.6), dpi=150)
     front = sorted((c for c in configs if c["sur_le_front"]), key=lambda c: c["mwh_par_question"])
     if len(front) > 1:
         ax.plot([c["mwh_par_question"] for c in front], [c["score"] for c in front],
-                color=GRIS_FRONT, linewidth=2, linestyle="--", zorder=1, label="front de Pareto")
+                color=GRIS_FRONT, linewidth=1.5, linestyle="--", zorder=1, label="front de Pareto")
 
     for modele in sorted({c["modele"] for c in configs}):
         cs = [c for c in configs if c["modele"] == modele]
         ax.scatter([c["mwh_par_question"] for c in cs], [c["score"] for c in cs],
-                   s=70, color=COULEURS.get(modele, COULEUR_AUTRE), edgecolors="white",
-                   linewidths=2, zorder=2, label=modele)
+                   s=60, color=COULEURS.get(modele, COULEUR_AUTRE), edgecolors="white",
+                   linewidths=2, zorder=3, label=modele)
         for c in cs:
-            ax.annotate(etiquette(c), (c["mwh_par_question"], c["score"]),
-                        textcoords="offset points", xytext=(7, 5), fontsize=8, color=TEXTE)
+            ax.annotate(f"{etiquette(c)}  ({c['score']:.3f})".replace(".", ","),
+                        (c["mwh_par_question"], c["score"]),
+                        textcoords="offset points", xytext=(8, -3), fontsize=8, color=TEXTE,
+                        zorder=4, bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none"))
 
-    ax.set_xscale("log")
-    from matplotlib.ticker import FuncFormatter
-    lisible = FuncFormatter(lambda v, _: f"{v:g}")          # 3, 4, 10, 20 au lieu de 3×10⁰
-    ax.xaxis.set_major_formatter(lisible)
-    ax.xaxis.set_minor_formatter(lisible)
-    ax.tick_params(axis="x", which="minor", labelsize=7)
-    ax.set_xlabel("Énergie par question (mWh, échelle log) — appel de rédaction", color=TEXTE)
+    # Le compromis retenu : la configuration la plus sobre du front face à la
+    # meilleure (écart d'énergie et de score, écrit sur le graphique).
+    if len(front) > 1:
+        sobre, meilleure = front[0], max(front, key=lambda c: c["score"])
+        gain = 100 * (1 - sobre["mwh_par_question"] / meilleure["mwh_par_question"])
+        ecart = meilleure["score"] - sobre["score"]
+        y = min(sobre["score"], meilleure["score"]) - 0.009      # sous le front, sans le croiser
+        ax.annotate("", xy=(sobre["mwh_par_question"], y), xytext=(meilleure["mwh_par_question"], y),
+                    arrowprops=dict(arrowstyle="->", color=TEXTE, linewidth=1), zorder=2)
+        milieu = (sobre["mwh_par_question"] + meilleure["mwh_par_question"]) / 2
+        ax.text(milieu, y - 0.002,
+                f"\u2212{gain:.0f} % d'énergie, score \u2212{ecart:.3f}".replace(".", ","),
+                ha="center", va="top", fontsize=9, color=TEXTE)
+
+    hauts = [c["score"] for c in configs]
+    ax.set_ylim(min(hauts) - 0.02, max(hauts) + 0.012)
+    ax.set_xlim(0, max(c["mwh_par_question"] for c in configs) * 1.22)
+    ax.set_xlabel("Énergie par question (mWh), appel de rédaction", color=TEXTE)
     ax.set_ylabel("Score de qualité (0 à 1)", color=TEXTE)
     ax.set_title(f"Qualité et énergie des configurations (zone {zone})", color=TEXTE, fontsize=11)
+    # k change les tokens d'ENTRÉE ; EcoLogits n'estime qu'à partir des tokens de
+    # sortie : les trois k d'un même modèle ont donc presque la même énergie.
+    fig.text(0.5, 0.005, "EcoLogits estime l'énergie à partir des tokens de sortie : "
+             "k (tokens d'entrée) change surtout la qualité.",
+             ha="center", va="bottom", fontsize=7.5, color="#777777")
     ax.grid(True, color="#e5e5e5", linewidth=0.8)
     ax.set_axisbelow(True)
     for cote in ("top", "right"):
         ax.spines[cote].set_visible(False)
-    ax.legend(frameon=False, fontsize=8, loc="center left")
-    fig.tight_layout()
+    ax.legend(frameon=False, fontsize=8, loc="lower center")
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(sortie)
     plt.close(fig)
 
