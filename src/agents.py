@@ -79,7 +79,6 @@ from eligibilite import estimer_ris
 from photo import CONSIGNES_LANGUE
 
 AGENTS = ("questions", "situation", "lettre")
-# PROMPTS = {nom: Path(f"prompts/agent/{nom}/agent_{nom}.yaml") for nom in AGENTS}
 
 # Version du prompt utilisée par chaque agent (un fichier par version,
 # les anciennes restent dans prompts/ pour l'historique et l'ablation).
